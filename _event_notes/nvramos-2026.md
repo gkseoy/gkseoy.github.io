@@ -12,7 +12,7 @@ permalink: /event-notes/nvramos-2026/
 
 <div class="event-note" markdown="1">
 
-<p class="event-note-meta"><time datetime="2026-10-22">2026.10.22</time>–<time datetime="2026-10-23">10.23</time> · 작성 윤서영 · <a href="https://noslab.github.io/pages/gallery/20261022.html" target="_blank" rel="noopener">NOSLab Gallery 원문</a></p>
+<p class="event-note-meta"><time datetime="2026-10-22">2026.10.22</time>–<time datetime="2026-10-23">10.23</time> · 작성 윤서영 · <a href="https://noslab.github.io/pages/gallery/20261022.html" target="_blank" rel="noopener">NOSLab Gallery 원문</a> · <a href="{{ '/assets/resume/NVRAMOS%20%ED%95%84%EA%B8%B0.pdf' | relative_url }}" target="_blank" rel="noopener">NVRAMOS 필기 PDF</a></p>
 
 ### 참관기
 
