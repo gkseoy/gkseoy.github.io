@@ -6,3 +6,20 @@
 {% if page.document_list_style == 'notion' %}
   <link rel="stylesheet" href="{{ '/assets/css/notion-document-list.css' | relative_url }}">
 {% endif %}
+{% if page.url == '/' %}
+  <meta name="author" content="Seoyoung Yoon (gkseoy)">
+  <link rel="me" href="https://github.com/gkseoy">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Person",
+    "@id": "https://gkseoy.github.io/#person",
+    "name": "Seoyoung Yoon",
+    "alternateName": "gkseoy",
+    "url": "https://gkseoy.github.io/",
+    "sameAs": [
+      "https://github.com/gkseoy"
+    ]
+  }
+  </script>
+{% endif %}

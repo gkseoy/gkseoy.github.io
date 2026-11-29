@@ -1,6 +1,6 @@
 title: "Seoyoung Yoon"
 tagline: "git blog"
-description: "Notes on computer engineering, projects, and research papers."
+description: "gkseoy — Seoyoung Yoon’s notes on computer engineering, projects, and research papers."
 email: "zxwmqxx@gmail.com"
 url: "https://gkseoy.github.io"
 baseurl: ""
@@ -10,6 +10,12 @@ date_format: "%Y-%m-%d"
 author:
   name: "Seoyoung Yoon"
   url: "https://github.com/gkseoy"
+
+social:
+  name: "Seoyoung Yoon"
+  links:
+    - "https://github.com/gkseoy"
+    - "https://gkseoy.github.io"
 
 remote_theme: zivhub/monophase@085334c67f4e23be3b93c79fbbcedb09a492c5aa
 
@@ -56,3 +62,4 @@ plugins:
   - jekyll-remote-theme
   - jekyll-feed
   - jekyll-seo-tag
+  - jekyll-sitemap
