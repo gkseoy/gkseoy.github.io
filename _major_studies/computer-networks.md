@@ -1,8 +1,8 @@
 ---
-title: "컴퓨터네트워크"
+title: "Computer Networks"
 date: 2024-01-01 00:00:00 +0900
 date_label: "Password protected"
-description: "Password-protected major study note."
+description: "컴퓨터네트워크 study note"
 study_order: 12
 protected_salt: "+DrNnlqKburwspzk7YaaJQ=="
 protected_iv: "hKO+Qec8jN3s2Dx3"

@@ -1,8 +1,8 @@
 ---
-title: "시스템소프트웨어"
+title: "System Software"
 date: 2024-01-01 00:00:00 +0900
 date_label: "Password protected"
-description: "Password-protected major study note."
+description: "시스템소프트웨어 study note"
 study_order: 1
 protected_salt: "DyGBeK/UDPO1uRLU8/G/zg=="
 protected_iv: "t3y30lKl8vu8LvV/"

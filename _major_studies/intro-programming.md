@@ -1,8 +1,8 @@
 ---
-title: "기초프로그래밍"
+title: "Basic Programming"
 date: 2024-01-01 00:00:00 +0900
 date_label: "Password protected"
-description: "Password-protected major study note."
+description: "기초프로그래밍 study note"
 study_order: 4
 protected_salt: "0ynVn2Md61eFx/b8aNT/UA=="
 protected_iv: "0w4p0hv4N+Tyb/VA"

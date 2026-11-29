@@ -1,8 +1,8 @@
 ---
-title: "암호학과 네트워크및보안"
+title: "Cryptography and Network Security"
 date: 2024-01-01 00:00:00 +0900
 date_label: "Password protected"
-description: "Password-protected major study note."
+description: "암호학과 네트워크및보안 study note"
 study_order: 10
 protected_salt: "8ZCk0zjRxguuxr0qL5sVDw=="
 protected_iv: "puJO6rVRg94lo10S"

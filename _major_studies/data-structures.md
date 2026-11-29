@@ -1,8 +1,8 @@
 ---
-title: "자료구조"
+title: "Data Structures"
 date: 2024-01-01 00:00:00 +0900
 date_label: "Password protected"
-description: "Password-protected major study note."
+description: "자료구조 study note"
 study_order: 11
 protected_salt: "RemuGWTb0lnl7bJ6w4rqMw=="
 protected_iv: "kBoY8us0OTKAHQes"

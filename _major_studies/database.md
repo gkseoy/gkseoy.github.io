@@ -1,8 +1,8 @@
 ---
-title: "데이터베이스"
+title: "Database Systems"
 date: 2024-01-01 00:00:00 +0900
 date_label: "Password protected"
-description: "Password-protected major study note."
+description: "데이터베이스 study note"
 study_order: 5
 protected_salt: "Iw7huSRKrwmJ1+NiW22b/Q=="
 protected_iv: "Lp+WdOmXC5EptA2h"

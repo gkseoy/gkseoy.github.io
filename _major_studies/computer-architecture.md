@@ -1,8 +1,8 @@
 ---
-title: "컴퓨터구조"
+title: "Computer Architecture"
 date: 2024-01-01 00:00:00 +0900
 date_label: "Password protected"
-description: "Password-protected major study note."
+description: "컴퓨터구조 study note"
 study_order: 3
 protected_salt: "BUNkJ9bQQMW3vDCdAUHuog=="
 protected_iv: "Y09wJ7J30g8Obv6K"

@@ -1,8 +1,8 @@
 ---
-title: "알고리즘"
+title: "Algorithms"
 date: 2024-01-01 00:00:00 +0900
 date_label: "Password protected"
-description: "Password-protected major study note."
+description: "알고리즘 study note"
 study_order: 9
 protected_salt: "wppUFx/9WnCKeC5BZHa8NA=="
 protected_iv: "QziMTTkoGfDJm0LH"

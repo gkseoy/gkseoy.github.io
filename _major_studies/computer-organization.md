@@ -1,8 +1,8 @@
 ---
-title: "컴퓨터구성"
+title: "Computer Organization"
 date: 2024-01-01 00:00:00 +0900
 date_label: "Password protected"
-description: "Password-protected major study note."
+description: "컴퓨터구성 study note"
 study_order: 2
 protected_salt: "F+2Lp9gm5dYplLPBDvDBbQ=="
 protected_iv: "3bJTCwuCbzv9i19n"

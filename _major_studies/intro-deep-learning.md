@@ -1,8 +1,8 @@
 ---
-title: "딥러닝입문"
+title: "Introduction to Deep Learning"
 date: 2024-01-01 00:00:00 +0900
 date_label: "Password protected"
-description: "Password-protected major study note."
+description: "딥러닝입문 study note"
 study_order: 7
 protected_salt: "iUYiq6cNhiQF4ATETb+3Cw=="
 protected_iv: "0/G+7/yb3JihzaY6"

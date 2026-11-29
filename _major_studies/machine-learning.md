@@ -1,8 +1,8 @@
 ---
-title: "머신러닝"
+title: "Machine Learning"
 date: 2024-01-01 00:00:00 +0900
 date_label: "Password protected"
-description: "Password-protected major study note."
+description: "머신러닝 study note"
 study_order: 8
 protected_salt: "+T61PpsPiG4yIncwWGr9Jg=="
 protected_iv: "AL+w5x5X0oxM2/bM"
