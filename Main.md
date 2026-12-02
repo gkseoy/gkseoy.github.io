@@ -215,7 +215,7 @@ body_class: resume-page
       href="https://github.com/seoyeon6894/algorithm-team3"
       target="_blank"
       rel="noopener"
-    >Study Finder Project</a>
+    ><em>StudyFinder Project</em></a>
 
     <span class="resume-work-venue">Algorithms</span>
     <span class="resume-work-meta">Project</span>
@@ -232,7 +232,7 @@ body_class: resume-page
 
     <span class="resume-work-venue">Open Source Software Project</span>
     <span class="resume-work-meta">Project</span>
-    <span class="resume-work-role">PM</span>
+    <span class="resume-work-role">PM · Project Initiator · Developer · Presenter</span>
   </li>
 </ul>
 
