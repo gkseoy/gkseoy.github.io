@@ -184,12 +184,18 @@ body_class: resume-page
 
 <ul class="resume-work-list" role="list">
   <li class="resume-work-item">
-    <a
-      class="resume-work-title"
-      href="{{ '/assets/resume/kcc2026.pdf' | relative_url }}"
-      target="_blank"
-      rel="noopener"
-    >코딩 기반 AI Agent의 프로그래밍 언어별 토큰 사용량 및 작업 완료 시간 분석</a>
+    <div class="resume-work-heading">
+      <span class="resume-work-title">코딩 기반 AI Agent의 프로그래밍 언어별 토큰 사용량 및 작업 완료 시간 분석</span>
+      <span class="resume-work-resources">
+        <a
+          class="resume-work-resource"
+          href="{{ '/assets/resume/kcc2026.pdf' | relative_url }}"
+          target="_blank"
+          rel="noopener"
+          aria-label="KCC 2026 paper PDF"
+        >pdf</a>
+      </span>
+    </div>
 
     <span class="resume-work-venue">KCC 2026</span>
     <span class="resume-work-meta">Conference poster</span>
@@ -197,12 +203,12 @@ body_class: resume-page
   </li>
 
   <li class="resume-work-item">
-    <a
-      class="resume-work-title"
-      href="{{ '/assets/resume/ksc2026.pdf' | relative_url }}"
-      target="_blank"
-      rel="noopener"
-    >유사도 기반 검색을 적용한 AI Agent의 컨텍스트 윈도우 구성 및 성능 평가</a>
+    <div class="resume-work-heading">
+      <span class="resume-work-title">유사도 기반 검색을 적용한 AI Agent의 컨텍스트 윈도우 구성 및 성능 평가</span>
+      <span class="resume-work-resources">
+        <span class="resume-work-resource">pdf</span>
+      </span>
+    </div>
 
     <span class="resume-work-venue">KSC 2026</span>
     <span class="resume-work-meta">Conference poster</span>
@@ -210,12 +216,19 @@ body_class: resume-page
   </li>
 
   <li class="resume-work-item">
-    <a
-      class="resume-work-title"
-      href="https://github.com/seoyeon6894/algorithm-team3"
-      target="_blank"
-      rel="noopener"
-    ><em>StudyFinder</em> Project</a>
+    <div class="resume-work-heading">
+      <span class="resume-work-title"><em>StudyFinder</em> Project</span>
+      <span class="resume-work-resources">
+        <a
+          class="resume-work-resource"
+          href="https://github.com/seoyeon6894/algorithm-team3"
+          target="_blank"
+          rel="noopener"
+          aria-label="StudyFinder GitHub repository"
+        >git</a>
+        <span class="resume-work-resource">ppt</span>
+      </span>
+    </div>
 
     <span class="resume-work-venue">Algorithm</span>
     <span class="resume-work-meta">Project</span>
@@ -223,12 +236,19 @@ body_class: resume-page
   </li>
 
   <li class="resume-work-item">
-    <a
-      class="resume-work-title"
-      href="https://github.com/OSSP-2026-2-B"
-      target="_blank"
-      rel="noopener"
-    >비켜비 Project</a>
+    <div class="resume-work-heading">
+      <span class="resume-work-title">비켜비 Project</span>
+      <span class="resume-work-resources">
+        <a
+          class="resume-work-resource"
+          href="https://github.com/OSSP-2026-2-B"
+          target="_blank"
+          rel="noopener"
+          aria-label="비켜비 GitHub organization"
+        >git</a>
+        <span class="resume-work-resource">ppt</span>
+      </span>
+    </div>
 
     <span class="resume-work-venue">Open Source Software Project</span>
     <span class="resume-work-meta">Project</span>

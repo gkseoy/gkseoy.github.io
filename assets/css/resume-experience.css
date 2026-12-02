@@ -126,6 +126,46 @@ body:has(.resume-experience-dialog[open]) {
   text-decoration: none;
 }
 
+.resume-work-heading {
+  grid-area: title;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.2rem 0.55rem;
+  min-width: 0;
+}
+
+.resume-work-heading .resume-work-title {
+  grid-area: auto;
+}
+
+.resume-work-resources {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: baseline;
+  gap: 0.45rem;
+  color: var(--portfolio-text-muted, #536074);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.resume-work-resource,
+.resume-work-resource:visited {
+  color: inherit;
+  font: inherit;
+}
+
+a.resume-work-resource {
+  text-decoration: underline;
+  text-decoration-thickness: 0.06em;
+  text-underline-offset: 0.18em;
+}
+
+a.resume-work-resource:hover,
+a.resume-work-resource:focus-visible {
+  color: var(--portfolio-accent, #245fba);
+}
+
 .resume-work-venue {
   grid-area: venue;
   color: var(--portfolio-text-muted, #536074);
