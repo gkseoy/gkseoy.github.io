@@ -215,7 +215,7 @@ body_class: resume-page
       href="https://github.com/seoyeon6894/algorithm-team3"
       target="_blank"
       rel="noopener"
-    ><em>StudyFinder Project</em></a>
+    ><em>StudyFinder</em> Project</a>
 
     <span class="resume-work-venue">Algorithms</span>
     <span class="resume-work-meta">Project</span>
