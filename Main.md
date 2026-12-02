@@ -208,5 +208,31 @@ body_class: resume-page
     <span class="resume-work-meta">Conference poster</span>
     <span class="resume-work-role">First Author · Presenter</span>
   </li>
+
+  <li class="resume-work-item">
+    <a
+      class="resume-work-title"
+      href="https://github.com/seoyeon6894/algorithm-team3"
+      target="_blank"
+      rel="noopener"
+    >Study Finder Project</a>
+
+    <span class="resume-work-venue">Algorithms</span>
+    <span class="resume-work-meta">Project</span>
+    <span class="resume-work-role">Experimentation · Validation · Presenter</span>
+  </li>
+
+  <li class="resume-work-item">
+    <a
+      class="resume-work-title"
+      href="https://github.com/OSSP-2026-2-B"
+      target="_blank"
+      rel="noopener"
+    >비켜비 Project</a>
+
+    <span class="resume-work-venue">Open Source Software Project</span>
+    <span class="resume-work-meta">Project</span>
+    <span class="resume-work-role">PM</span>
+  </li>
 </ul>
 
