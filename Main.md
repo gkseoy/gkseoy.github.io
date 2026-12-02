@@ -217,7 +217,7 @@ body_class: resume-page
       rel="noopener"
     ><em>StudyFinder</em> Project</a>
 
-    <span class="resume-work-venue">Algorithms</span>
+    <span class="resume-work-venue">Algorithm</span>
     <span class="resume-work-meta">Project</span>
     <span class="resume-work-role">Experimentation · Validation · Presenter</span>
   </li>
