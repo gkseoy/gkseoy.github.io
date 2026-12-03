@@ -226,7 +226,13 @@ body_class: resume-page
           rel="noopener"
           aria-label="StudyFinder GitHub repository"
         >git</a>
-        <span class="resume-work-resource">ppt</span>
+        <a
+          class="resume-work-resource"
+          href="{{ '/assets/resume/%EC%95%8C%EA%B3%A0%EB%A6%AC%EC%A6%98%20%EC%B5%9C%EC%A2%85%EB%B0%9C%ED%91%9C.pptx' | relative_url }}"
+          target="_blank"
+          rel="noopener"
+          aria-label="StudyFinder presentation PPT"
+        >ppt</a>
       </span>
     </div>
 
@@ -246,7 +252,13 @@ body_class: resume-page
           rel="noopener"
           aria-label="비켜비 GitHub organization"
         >git</a>
-        <span class="resume-work-resource">ppt</span>
+        <a
+          class="resume-work-resource"
+          href="{{ '/assets/resume/%EA%B3%B5%EA%B0%9CSW%ED%94%84%EB%A1%9C%EC%A0%9D%ED%8A%B8_%EC%B5%9C%EC%A2%85%EB%B0%9C%ED%91%9C.pptx' | relative_url }}"
+          target="_blank"
+          rel="noopener"
+          aria-label="비켜비 presentation PPT"
+        >ppt</a>
       </span>
     </div>
 
