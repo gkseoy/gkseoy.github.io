@@ -53,7 +53,7 @@ body_class: resume-page
 
   <div class="resume-row">
     <dt>2023</dt>
-    <dd>Sookmyung Girls' High School</dd>
+    <dd><strong>Sookmyung Girls' High School</strong></dd>
   </div>
 </dl>
 
@@ -88,8 +88,8 @@ body_class: resume-page
       <div class="resume-experience-heading">
         <h2 class="resume-experience-title">Various Part-Time Jobs</h2>
         <div class="resume-experience-duration-summary" aria-label="Part-time work duration summary">
-          <span>Total: 4 years 6 months 4 days</span>
-          <span>(Without overlaps: 3 years 1 month 4 days)</span>
+          <span>Total: 4 years 8 months 4 days</span>
+          <span>(Without overlaps: 3 years 2 months 4 days)</span>
         </div>
       </div>
       <ul class="resume-work-list" role="list">
@@ -97,14 +97,14 @@ body_class: resume-page
           <span class="resume-work-title">MEXX Daechi</span>
           <span class="resume-work-venue">Mathematics Teaching Assistant to Instructor 신경식</span>
           <span class="resume-work-meta">Jan–Feb 2026 · Aug 2026–Present</span>
-          <span class="resume-work-role">6 months</span>
+          <span class="resume-work-role">7 months</span>
         </li>
 
         <li class="resume-work-item">
           <span class="resume-work-title">MEXX Daechi</span>
           <span class="resume-work-venue">Science Teaching Assistant to Instructor 박헌진</span>
           <span class="resume-work-meta">Mar 2024–Present</span>
-          <span class="resume-work-role">2 years 9 months</span>
+          <span class="resume-work-role">2 years 10 months</span>
         </li>
 
         <li class="resume-work-item">
