@@ -46,7 +46,7 @@ body_class: resume-page
     <dt>2024 – Present</dt>
     <dd>
       <strong>Dongguk University</strong><br>
-      Department of Computer Engineering<br>
+      Department of Computer Engineering (Advanced)<br>
       Expected graduation in February 2028<br>
     </dd>
   </div>
