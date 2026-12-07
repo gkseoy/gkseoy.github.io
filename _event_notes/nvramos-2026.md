@@ -3,6 +3,8 @@ layout: page
 title: "NVRAMOS 2026"
 date: 2026-10-22 09:00:00 +0900
 date_label: "2026.10.22–10.23"
+pinned: true
+pin_order: 1
 lang: ko
 description: "NVRAMOS 2026 in The Shilla Jeju"
 permalink: /event-notes/nvramos-2026/

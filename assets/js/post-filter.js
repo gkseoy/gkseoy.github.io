@@ -10,6 +10,7 @@
   const pagination = document.querySelector("[data-post-pagination]");
   const status = document.querySelector("[data-post-feed-status]");
   const validFilters = new Set(buttons.map((button) => button.dataset.feedFilter));
+  const defaultPostOrder = new Map(posts.map((post, index) => [post, index]));
   const parsedPageSize = Number.parseInt(feed.dataset.pageSize, 10);
   const pageSize = Number.isInteger(parsedPageSize) && parsedPageSize > 0 ? parsedPageSize : 5;
   let activeFilter = "all";
@@ -86,13 +87,38 @@
       });
     }
 
+    if (activeFilter === "event-notes") {
+      matchingPosts.sort((left, right) => {
+        const leftPinned = left.dataset.feedPinned === "true";
+        const rightPinned = right.dataset.feedPinned === "true";
+
+        if (leftPinned !== rightPinned) return leftPinned ? -1 : 1;
+
+        if (leftPinned && rightPinned) {
+          const leftOrder = Number.parseInt(left.dataset.feedPinOrder, 10);
+          const rightOrder = Number.parseInt(right.dataset.feedPinOrder, 10);
+          if (leftOrder !== rightOrder) return leftOrder - rightOrder;
+        }
+
+        return defaultPostOrder.get(left) - defaultPostOrder.get(right);
+      });
+    }
+
     posts.forEach((post) => {
-      if (activeFilter === "major-studies" && post.dataset.feedOrder) {
-        post.style.order = post.dataset.feedOrder;
-      } else {
-        post.style.removeProperty("order");
-      }
+      post.style.removeProperty("order");
     });
+
+    if (activeFilter === "major-studies") {
+      matchingPosts.forEach((post) => {
+        if (post.dataset.feedOrder) post.style.order = post.dataset.feedOrder;
+      });
+    }
+
+    if (activeFilter === "event-notes") {
+      matchingPosts.forEach((post, index) => {
+        post.style.order = String(index + 1);
+      });
+    }
 
     const pageCount = Math.ceil(matchingPosts.length / pageSize);
     const parsedPage = Number.parseInt(requestedPage, 10);
