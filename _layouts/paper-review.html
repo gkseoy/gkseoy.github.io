@@ -6,5 +6,12 @@ layout: default
 
 <article class="notion-review">
   <h1>{{ page.title | escape }}</h1>
+  <p class="paper-review-meta">
+    <time datetime="{{ page.date | date_to_xmlschema }}">{{ page.date | date: '%Y.%m.%d' }}</time>에 읽음
+    · 작성 윤서영
+    {% if page.paper_url %}
+      · <a href="{{ page.paper_url | escape }}" target="_blank" rel="noopener">논문 원문</a>
+    {% endif %}
+  </p>
   {{ content }}
 </article>

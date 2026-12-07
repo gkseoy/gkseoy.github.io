@@ -19,10 +19,17 @@
 }
 
 .notion-review h1 {
-  margin: 0 0 1.5rem;
+  margin: 0 0 0.65rem;
   font-size: clamp(1.85rem, 5vw, 2.5rem);
   font-weight: 700;
   line-height: 1.2;
+}
+
+.notion-review .paper-review-meta {
+  margin: 0 0 1.5rem;
+  color: #7d7a75;
+  font-size: 0.875rem;
+  line-height: 1.5;
 }
 
 .notion-review h2 {
