@@ -262,7 +262,7 @@ body_class: resume-page
       </span>
     </div>
 
-    <span class="resume-work-venue">Open Source Software Project</span>
+    <span class="resume-work-venue">Open Source Software</span>
     <span class="resume-work-meta">Project</span>
     <span class="resume-work-role">PM · Project Initiator · Developer · Presenter</span>
   </li>
