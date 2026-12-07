@@ -319,6 +319,16 @@
   padding: clamp(0.65rem, 2vw, 1rem);
 }
 
+.feed-thumbnail--publication-card {
+  border: 1px solid var(--portfolio-rule);
+  background: #fff;
+}
+
+.feed-thumbnail--publication-card img {
+  object-fit: cover;
+  object-position: center;
+}
+
 .feed-thumbnail--publication-logo-inverted img {
   filter: brightness(0);
 }
@@ -528,6 +538,6 @@
 .feed-link p { font-size: 1rem; }
 .post-feed--text { gap: clamp(2.5rem, 6vw, 4rem); }
 .post-feed--text .feed-link { display: block; }
-.monthly-seminar { width: 100%; max-width: none; }
+.monthly-seminar { max-width: 48rem; }
 .monthly-seminar > h2 { margin-top: 2.5rem; }
 .monthly-seminar .seminar-placeholder { color: var(--portfolio-text-muted); }

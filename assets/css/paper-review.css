@@ -1,9 +1,8 @@
 .notion-review {
   box-sizing: border-box;
-  width: 100%;
-  max-width: none;
-  margin-inline: 0;
-  padding: 0;
+  max-width: 48rem;
+  margin-inline: auto;
+  padding: clamp(1rem, 4vw, 2rem);
   background: #fff;
   color: #2c2c2b;
   color-scheme: light;
