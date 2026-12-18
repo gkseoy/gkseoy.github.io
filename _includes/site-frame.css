@@ -106,7 +106,7 @@
 
 .site-resume:active,
 .site-resume:focus-visible,
-.site-resume[aria-current="page"] {
+.resume-page .site-resume {
   background: #fff;
   color: var(--portfolio-accent);
   text-decoration: none;

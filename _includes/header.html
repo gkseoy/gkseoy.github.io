@@ -4,6 +4,10 @@
       <span class="site-wordmark">{{ site.title | escape }}</span>
       <small>Tech Blog</small>
     </a>
-    <a class="site-resume" href="{{ '/resume/' | relative_url }}"{% if page.url == '/resume/' %} aria-current="page"{% endif %}>CV</a>
+    {% if page.url == '/resume/' %}
+      <a class="site-resume" href="{{ '/' | relative_url }}" aria-label="CV – Return to the blog">CV</a>
+    {% else %}
+      <a class="site-resume" href="{{ '/resume/' | relative_url }}">CV</a>
+    {% endif %}
   </div>
 </header>
