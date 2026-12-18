@@ -7,6 +7,77 @@ body_class: resume-page
 ---
 
 <style>
+  .resume-profile {
+    display: grid;
+    grid-template-columns: clamp(10rem, 20vw, 13rem) minmax(0, 1fr);
+    align-items: center;
+    gap: clamp(1.5rem, 4vw, 3rem);
+    padding-bottom: 2rem;
+    margin-bottom: 2rem;
+    border-bottom: 1px solid var(--portfolio-rule);
+  }
+
+  .resume-portrait {
+    display: grid;
+    place-items: center;
+    width: 100%;
+    aspect-ratio: 1;
+    overflow: hidden;
+    border-radius: 1rem;
+    background: var(--portfolio-tint);
+    color: var(--portfolio-wordmark);
+    font-size: 3rem;
+    font-weight: 700;
+  }
+
+  .resume-portrait img {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    object-fit: cover;
+  }
+
+  .resume-profile h1 {
+    margin: 0 0 0.5rem;
+    font-size: clamp(1.875rem, 3.5vw, 2.375rem);
+    font-weight: 700;
+    letter-spacing: -0.025em;
+  }
+
+  .resume-profile p {
+    margin: 0;
+    font-weight: 500;
+  }
+
+  .resume-profile address {
+    display: grid;
+    gap: 0.25rem;
+    margin-top: 0.875rem;
+    color: var(--portfolio-text-muted);
+    font-size: 0.9375rem;
+    font-style: normal;
+  }
+
+  .resume-profile address > * {
+    display: flex;
+    align-items: baseline;
+    gap: 0.5rem;
+    width: fit-content;
+    max-width: 100%;
+  }
+
+  .resume-profile svg {
+    flex: none;
+    width: 1em;
+    height: 1em;
+    transform: translateY(0.15em);
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
   .resume-grid {
     display: grid;
     grid-template-columns: minmax(9rem, 22%) minmax(0, 1fr);
@@ -27,6 +98,15 @@ body_class: resume-page
   }
 
   @media (max-width: 600px) {
+    .resume-profile {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 1.25rem;
+    }
+
+    .resume-portrait {
+      width: 9rem;
+    }
+
     .resume-grid {
       grid-template-columns: 1fr;
       row-gap: 0.3rem;
@@ -38,7 +118,35 @@ body_class: resume-page
   }
 </style>
 
-<br>
+<header class="resume-profile">
+  <div class="resume-portrait">
+    {% assign portrait = site.static_files | where: "path", "/assets/profile.jpg" | first %}
+    {% if portrait %}
+      <img src="{{ portrait.path | relative_url }}" alt="Seoyoung Yoon" width="208" height="208">
+    {% else %}
+      <span aria-hidden="true">SY</span>
+    {% endif %}
+  </div>
+  <div>
+    <h1>Seoyoung Yoon</h1>
+    <p>Undergraduate<br>Dongguk University</p>
+    <address>
+      <span>
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+        109 Yangjae-daero 2-gil, Seocho-gu, Seoul, Republic of Korea
+      </span>
+      <a href="mailto:zxwmqxx@gmail.com">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m3 6 9 7 9-7"/></svg>
+        zxwmqxx@gmail.com
+      </a>
+      <a href="tel:+821057253565">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 3h4l2 5-3 2a16 16 0 0 0 6 6l2-3 5 2v4a2 2 0 0 1-2 2A18 18 0 0 1 3 5a2 2 0 0 1 2-2Z"/></svg>
+        +82) 010-5725-3565
+      </a>
+    </address>
+  </div>
+</header>
+
 ## Education
 
 <dl class="resume-grid resume-timeline">
