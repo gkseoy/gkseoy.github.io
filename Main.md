@@ -323,7 +323,6 @@ body_class: resume-page
     <div class="resume-work-heading">
       <span class="resume-work-title">유사도 기반 검색을 적용한 AI Agent의 컨텍스트 윈도우 구성 및 성능 평가</span>
       <span class="resume-work-resources">
-        <span class="resume-work-resource">
         <a
           class="resume-work-resource"
           href="{{ '/assets/resume/KSC2026.pdf' | relative_url }}"
