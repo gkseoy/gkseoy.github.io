@@ -149,6 +149,10 @@ body_class: resume-page
         <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m3 6 9 7 9-7"/></svg>
         zxwmqxx@gmail.com
       </a>
+      <a href="https://www.linkedin.com/in/seoyoung-yoon-a210a2419/" target="_blank" rel="noopener noreferrer">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 11v6M8 7.5v.1M12 11v6m0-3.5a2.5 2.5 0 0 1 5 0V17"/></svg>
+        linkedin.com/in/seoyoung-yoon-a210a2419
+      </a>
       <a href="tel:+821057253565">
         <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 3h4l2 5-3 2a16 16 0 0 0 6 6l2-3 5 2v4a2 2 0 0 1-2 2A18 18 0 0 1 3 5a2 2 0 0 1 2-2Z"/></svg>
         +82) 010-5725-3565
