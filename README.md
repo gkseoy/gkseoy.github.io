@@ -30,8 +30,7 @@
 ├── _data/
 │   ├── navigation.yml          # 메인 필터 순서와 이름
 │   ├── sidebar.yml             # Contact와 Keywords
-│   ├── social.yml              # 푸터 소셜 링크
-│   └── resume_resources.yml    # CV 작업물·문서 링크
+│   └── social.yml              # 푸터 소셜 링크
 ├── _includes/                  # 헤더, 푸터, 피드, 사이드바 구성 요소
 ├── _layouts/                   # 홈 2열 구조, 페이지, 논문 리뷰 레이아웃
 └── assets/
@@ -78,7 +77,7 @@ thumbnail: /assets/conferences/example.png
 
 ### Seminar
 
-`_seminars/YYYY-MM.md`에 월별 기록을 작성합니다.
+`_seminars/YYYY-MM.md`에 월별 기록을 작성합니다. 세미나 글에는 `assets/css/seminar.css`이 자동 적용됩니다. 본문과 목록에서는 엔터 한 번으로 줄을 바꿀 수 있습니다. 표 앞에는 빈 줄을 하나 둡니다.
 
 ```yaml
 ---
@@ -109,15 +108,7 @@ permalink: /event-notes/event-2026/
 
 ## 5. CV 관리
 
-학력, 경험, 기술은 [`Main.md`](Main.md)에서 수정합니다. 논문, 성적표, 작업물 링크는 [`_data/resume_resources.yml`](_data/resume_resources.yml)에 추가합니다.
-
-```yaml
-- title: "My paper title"
-  url: "/assets/resume/my-paper.pdf"
-  type: "Publication · PDF"
-```
-
-로컬 PDF는 `assets/resume/`에 저장하고, 외부 작업물은 `url`에 전체 주소를 입력합니다.
+학력, 경험, 기술과 작업물 링크는 [`Main.md`](Main.md)에서 수정합니다. 작업물 링크는 `Work` 섹션에 추가하고, PDF와 발표 자료는 `assets/resume/`에 저장합니다.
 
 ## 6. 사이드바 수정
 
