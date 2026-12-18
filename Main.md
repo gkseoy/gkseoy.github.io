@@ -169,7 +169,7 @@ body_class: resume-page
   </div>
 
   <div class="resume-row">
-    <dt>2023</dt>
+    <dt>2020.03 – 2023.02</dt>
     <dd><strong>Sookmyung Girls' High School</strong></dd>
   </div>
 </dl>
@@ -180,12 +180,12 @@ body_class: resume-page
 
 <dl class="resume-grid resume-timeline">
   <div class="resume-row">
-    <dt>Feb 2026 – Present</dt>
+    <dt>2026.02 – Present</dt>
     <dd>Undergraduate Research Intern at <em><a href="https://noslab.github.io/">NOSLab</a> (Prof. Donghyun Kang)</em></dd>
   </div>
 
   <div class="resume-row">
-    <dt>Dec 2022 – Present</dt>
+    <dt>2022.12 – Present</dt>
     <dd>
       <button type="button" id="part-time-experience-trigger" class="resume-experience-trigger" aria-controls="part-time-experience" aria-haspopup="dialog">
         Various part-time jobs
@@ -213,49 +213,49 @@ body_class: resume-page
         <li class="resume-work-item">
           <span class="resume-work-title">MEXX Daechi</span>
           <span class="resume-work-venue">Mathematics Teaching Assistant to Instructor 신경식</span>
-          <span class="resume-work-meta">Jan–Feb 2026 · Aug 2026–Present</span>
+          <span class="resume-work-meta">2026.01 – 2026.02 · <span style="white-space: nowrap">2026.08 – Present</span></span>
           <span class="resume-work-role">7 months</span>
         </li>
 
         <li class="resume-work-item">
           <span class="resume-work-title">MEXX Daechi</span>
           <span class="resume-work-venue">Science Teaching Assistant to Instructor 박헌진</span>
-          <span class="resume-work-meta">Mar 2024–Present</span>
+          <span class="resume-work-meta">2024.03 – Present</span>
           <span class="resume-work-role">2 years 10 months</span>
         </li>
 
         <li class="resume-work-item">
           <span class="resume-work-title">Saengkeu Academy, Daechi-dong</span>
           <span class="resume-work-venue">Mathematics Teaching Assistant</span>
-          <span class="resume-work-meta">Jun–Aug 2025</span>
+          <span class="resume-work-meta">2025.06 – 2025.08</span>
           <span class="resume-work-role">2 months</span>
         </li>
 
         <li class="resume-work-item">
           <span class="resume-work-title">Private Tutoring</span>
           <span class="resume-work-venue">Biology Tutor for a High School Senior</span>
-          <span class="resume-work-meta">Oct 2024–Jun 2025</span>
+          <span class="resume-work-meta">2024.10 – 2025.06</span>
           <span class="resume-work-role">9 months</span>
         </li>
 
         <li class="resume-work-item">
           <span class="resume-work-title">GODIVA Café Pop-Up at Shinsegae Department Store</span>
           <span class="resume-work-venue">Pop-Up Store Staff</span>
-          <span class="resume-work-meta">Feb 2024</span>
+          <span class="resume-work-meta">2024.02</span>
           <span class="resume-work-role">4 days</span>
         </li>
 
         <li class="resume-work-item">
           <span class="resume-work-title">Disney 100th Anniversary Pop-Up Store</span>
           <span class="resume-work-venue">Pop-Up Store Staff</span>
-          <span class="resume-work-meta">Dec 2023–Jan 2024</span>
+          <span class="resume-work-meta">2023.12 – 2024.01</span>
           <span class="resume-work-role">2 months</span>
         </li>
 
         <li class="resume-work-item">
           <span class="resume-work-title">GODIVA Café</span>
           <span class="resume-work-venue">Café Staff</span>
-          <span class="resume-work-meta">Dec 2022–Jan 2023</span>
+          <span class="resume-work-meta">2022.12 – 2023.01</span>
           <span class="resume-work-role">2 months</span>
         </li>
       </ul>
