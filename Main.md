@@ -15,6 +15,12 @@ body_class: resume-page
     padding-bottom: 2rem;
     margin-bottom: 2rem;
     border-bottom: 1px solid var(--portfolio-rule);
+    color: #000;
+  }
+
+  .resume-profile h1,
+  .resume-profile a {
+    color: inherit;
   }
 
   .resume-portrait {
@@ -25,7 +31,6 @@ body_class: resume-page
     overflow: hidden;
     border-radius: 1rem;
     background: var(--portfolio-tint);
-    color: var(--portfolio-wordmark);
     font-size: 3rem;
     font-weight: 700;
   }
@@ -35,11 +40,12 @@ body_class: resume-page
     height: 100%;
     margin: 0;
     object-fit: cover;
+    object-position: center top;
   }
 
   .resume-profile h1 {
     margin: 0 0 0.5rem;
-    font-size: clamp(1.875rem, 3.5vw, 2.375rem);
+    font-size: clamp(1.5rem, 3.5vw - 5pt, 1.9375rem);
     font-weight: 700;
     letter-spacing: -0.025em;
   }
@@ -53,7 +59,6 @@ body_class: resume-page
     display: grid;
     gap: 0.25rem;
     margin-top: 0.875rem;
-    color: var(--portfolio-text-muted);
     font-size: 0.9375rem;
     font-style: normal;
   }
@@ -120,7 +125,7 @@ body_class: resume-page
 
 <header class="resume-profile">
   <div class="resume-portrait">
-    {% assign portrait = site.static_files | where: "path", "/assets/profile.jpg" | first %}
+    {% assign portrait = site.static_files | where: "path", "/assets/resume/profile.jpg" | first %}
     {% if portrait %}
       <img src="{{ portrait.path | relative_url }}" alt="Seoyoung Yoon" width="208" height="208">
     {% else %}
