@@ -7,6 +7,10 @@ body_class: resume-page
 ---
 
 <style>
+  .resume-page .section-index > hr {
+    border-top-color: var(--portfolio-rule);
+  }
+
   .resume-profile {
     display: grid;
     grid-template-columns: clamp(9rem, 16vw, 10.5rem) minmax(0, 1fr);
