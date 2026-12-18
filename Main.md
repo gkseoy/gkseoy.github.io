@@ -9,7 +9,7 @@ body_class: resume-page
 <style>
   .resume-profile {
     display: grid;
-    grid-template-columns: clamp(10rem, 20vw, 13rem) minmax(0, 1fr);
+    grid-template-columns: clamp(9rem, 16vw, 10.5rem) minmax(0, 1fr);
     align-items: center;
     gap: clamp(1.5rem, 4vw, 3rem);
     padding-bottom: 2rem;
@@ -24,12 +24,14 @@ body_class: resume-page
   }
 
   .resume-portrait {
-    display: grid;
-    place-items: center;
-    width: 100%;
-    aspect-ratio: 1;
     overflow: hidden;
     border-radius: 1rem;
+  }
+
+  .resume-portrait span {
+    display: grid;
+    place-items: center;
+    aspect-ratio: 1;
     background: var(--portfolio-tint);
     font-size: 3rem;
     font-weight: 700;
@@ -37,10 +39,9 @@ body_class: resume-page
 
   .resume-portrait img {
     width: 100%;
-    height: 100%;
+    height: auto;
     margin: 0;
-    object-fit: cover;
-    object-position: center top;
+    object-fit: contain;
   }
 
   .resume-profile h1 {
@@ -127,7 +128,7 @@ body_class: resume-page
   <div class="resume-portrait">
     {% assign portrait = site.static_files | where: "path", "/assets/resume/profile.jpg" | first %}
     {% if portrait %}
-      <img src="{{ portrait.path | relative_url }}" alt="Seoyoung Yoon" width="208" height="208">
+      <img src="{{ portrait.path | relative_url }}" alt="Seoyoung Yoon" width="2324" height="2988">
     {% else %}
       <span aria-hidden="true">SY</span>
     {% endif %}
