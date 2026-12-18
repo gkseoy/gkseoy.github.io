@@ -181,7 +181,7 @@ body_class: resume-page
 <dl class="resume-grid resume-timeline">
   <div class="resume-row">
     <dt>Feb 2026 – Present</dt>
-    <dd>Undergraduate Research Intern at <em><a href="https://noslab.github.io/">NOSLab</a> (Prof. DongHyun Kang)</em></dd>
+    <dd>Undergraduate Research Intern at <em><a href="https://noslab.github.io/">NOSLab</a> (Prof. Donghyun Kang)</em></dd>
   </div>
 
   <div class="resume-row">
