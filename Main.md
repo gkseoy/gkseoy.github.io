@@ -276,7 +276,7 @@ body_class: resume-page
 <dl class="resume-grid resume-timeline">
   <div class="resume-row">
     <dt>GPA</dt>
-    <dd>3.7</dd>
+    <dd>3.71</dd>
   </div>
 
   <div class="resume-row">
