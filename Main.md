@@ -165,7 +165,7 @@ body_class: resume-page
 
 <dl class="resume-grid resume-timeline">
   <div class="resume-row">
-    <dt>2024 – 2028.02</dt>
+    <dt>2024.02 – 2028.02</dt>
     <dd>
       <strong>Dongguk University</strong><br>
       Department of Computer Engineering (Advanced)<br>
