@@ -1,134 +1,118 @@
 .major-study-unlock-dialog {
   position: fixed;
   inset: 0;
-  width: min(26rem, calc(100% - 2rem));
-  max-height: calc(100vh - 2rem);
-  max-height: calc(100dvh - 2rem);
+  width: min(25rem, calc(100% - 2rem));
   margin: auto;
   padding: 0;
-  overflow: auto;
-  border: 1px solid var(--portfolio-rule, #e1e6ee);
-  border-radius: 0.85rem;
+  border: 0;
+  border-radius: 0.75rem;
   background: #fff;
-  color: var(--body-color, #030920);
-  box-shadow: 0 1.5rem 4rem rgba(16, 29, 56, 0.24);
+  box-shadow: 0 1rem 3rem rgb(16 29 56 / 16%);
 }
 
 .major-study-unlock-dialog::backdrop {
-  background: rgba(40, 47, 59, 0.52);
+  background: rgb(23 29 40 / 38%);
 }
 
-body.major-study-dialog-open {
+body:has(.major-study-unlock-dialog[open]) {
   overflow: hidden;
 }
 
 .major-study-unlock-panel {
   position: relative;
-  padding: 2rem;
+  padding: clamp(1.25rem, 5vw, 1.75rem);
 }
 
 .major-study-unlock-close {
   position: absolute;
-  top: 0.55rem;
-  right: 0.55rem;
-  display: grid;
-  width: 2.25rem;
-  height: 2.25rem;
-  place-items: center;
+  top: 0.75rem;
+  right: 0.75rem;
+  width: 2.75rem;
+  height: 2.75rem;
   padding: 0;
   border: 0;
-  border-radius: 0.4rem;
   background: transparent;
-  color: inherit;
-  font: inherit;
-  font-size: 1.45rem;
-  line-height: 1;
+  color: #60656c;
+  font: 1.4rem/1 system-ui, sans-serif;
   cursor: pointer;
 }
 
-.major-study-unlock-close:hover,
-.major-study-unlock-close:focus-visible {
-  background: #eef0f3;
-}
-
-.major-study-unlock-eyebrow {
-  margin: 0 0 0.3rem;
-  color: var(--portfolio-accent, #245fba);
-  font-size: 0.8rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-
-.major-study-unlock-panel h2 {
+.study-password {
+  color: #393d43;
   margin: 0;
-  padding-right: 1.75rem;
-  font-size: 1.25rem;
-  line-height: 1.4;
 }
 
-.major-study-unlock-description {
-  margin: 0.45rem 0 1.25rem;
-  color: var(--portfolio-text-muted, #536074);
-  font-size: 0.925rem;
-}
-
-.major-study-unlock-form label {
+.study-password label {
   display: block;
-  margin-bottom: 0.35rem;
-  color: var(--portfolio-navy, #101d38);
-  font-size: 0.875rem;
+  margin: 0 0 0.625rem;
+  font-size: 1rem;
+  line-height: 1.4;
   font-weight: 650;
 }
 
-.major-study-unlock-controls {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 0.55rem;
+.study-password-field {
+  position: relative;
 }
 
-.major-study-unlock-controls input,
-.major-study-unlock-controls button {
-  min-height: 2.65rem;
-  border-radius: 0.45rem;
-  font: inherit;
-}
-
-.major-study-unlock-controls input {
-  min-width: 0;
-  padding: 0.5rem 0.7rem;
-  border: 1px solid var(--portfolio-rule, #e1e6ee);
+.study-password-field input {
+  display: block;
+  width: 100%;
+  height: 3rem;
+  padding: 0 3rem 0 0.875rem;
+  border: 1px solid currentColor;
+  border-radius: 0.25rem;
   background: #fff;
   color: inherit;
+  font: inherit;
+  font-size: 1rem;
 }
 
-.major-study-unlock-controls button {
-  padding: 0.5rem 0.9rem;
-  border: 1px solid var(--portfolio-accent, #245fba);
-  background: var(--portfolio-accent, #245fba);
-  color: #fff;
-  font-weight: 700;
+.study-password-field input:focus {
+  outline: 2px solid rgb(57 61 67 / 16%);
+  outline-offset: 1px;
+}
+
+.study-password-field input::-ms-reveal {
+  display: none;
+}
+
+.study-password-field button {
+  position: absolute;
+  inset: 1px 1px 1px auto;
+  display: grid;
+  place-items: center;
+  width: 2.875rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
   cursor: pointer;
 }
 
-.major-study-unlock-controls button:disabled {
-  cursor: wait;
-  opacity: 0.65;
+.study-password-field button:hover,
+.major-study-unlock-close:hover {
+  color: #000;
 }
 
-.major-study-unlock-status {
-  min-height: 1.5em;
-  margin: 0.55rem 0 0;
-  color: #b42318;
+.study-password-field svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.study-password-field input[type="password"] + button .study-password-slash {
+  display: none;
+}
+
+#study-password-status {
+  margin: 0;
   font-size: 0.875rem;
+  line-height: 1.4;
+  color: #a32c24;
 }
 
-@media (max-width: 28rem) {
-  .major-study-unlock-panel {
-    padding: 1.5rem;
-  }
-
-  .major-study-unlock-controls {
-    grid-template-columns: minmax(0, 1fr);
-  }
+#study-password-status:not(:empty) {
+  margin-top: 0.625rem;
 }

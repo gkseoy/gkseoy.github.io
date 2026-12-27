@@ -22,4 +22,6 @@ NVRAMOS는 제가 공부하는 시스템 분야의 교수님들의 발표와 연
 
 이처럼 좋은 기회로 학회에 참석할 수 있도록 도와주신 저희 교수님께 진심으로 감사드립니다.
 
+<img src="{{ '/assets/event-notes/nvramos-2026/photo.jpg' | relative_url }}" alt="NVRAMOS 2026에 참석한 윤서영" width="3147" height="4797" style="max-width: min(100%, 480px); height: auto;" loading="lazy">
+
 </div>

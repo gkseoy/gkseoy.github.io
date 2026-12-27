@@ -1,6 +1,6 @@
 ---
 layout: filter-redirect
-title: "Major Study"
+title: "Studys"
 permalink: /major-studies/
 description: "Password-protected notes from major courses."
 filter: major-studies

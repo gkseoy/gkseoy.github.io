@@ -18,29 +18,10 @@
 
 <link rel="stylesheet" href="{{ '/assets/css/major-study-unlock.css' | relative_url }}">
 
-<dialog class="major-study-unlock-dialog" data-major-study-dialog aria-labelledby="major-study-dialog-title">
+<dialog class="major-study-unlock-dialog" data-major-study-dialog aria-label="Studys">
   <div class="major-study-unlock-panel">
     <button type="button" class="major-study-unlock-close" aria-label="Close" data-major-study-dialog-close>×</button>
-    <p class="major-study-unlock-eyebrow">Major Study</p>
-    <h2 id="major-study-dialog-title" data-major-study-dialog-title>Unlock study note</h2>
-    <p class="major-study-unlock-description">Enter the password to open this note.</p>
-
-    <form class="major-study-unlock-form" data-major-study-dialog-form>
-      <label for="major-study-dialog-password">Password</label>
-      <div class="major-study-unlock-controls">
-        <input
-          id="major-study-dialog-password"
-          name="password"
-          type="password"
-          inputmode="numeric"
-          autocomplete="current-password"
-          required
-          data-major-study-dialog-password
-        >
-        <button type="submit" data-major-study-dialog-submit>Unlock</button>
-      </div>
-      <p class="major-study-unlock-status" role="status" aria-live="polite" data-major-study-dialog-status></p>
-    </form>
+    {% include study-password.html %}
   </div>
 </dialog>
 
