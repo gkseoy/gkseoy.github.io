@@ -1,4 +1,5 @@
 ---
+published: false
 title: "Computer Security"
 date: 2024-01-01 00:00:00 +0900
 date_label: "Password protected"
