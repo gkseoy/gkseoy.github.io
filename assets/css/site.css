@@ -142,7 +142,7 @@ main > .page > h1:first-child + p ~ h2:first-of-type {
   display: grid;
   grid-template-columns: minmax(9rem, 22%) minmax(0, 1fr);
   gap: 0.3rem 1.5rem;
-  padding-left: 1.4rem;
+  padding-left: 1.75rem;
 }
 
 .resume-timeline .resume-row + .resume-row {
@@ -155,6 +155,7 @@ main > .page > h1:first-child + p ~ h2:first-of-type {
   position: absolute;
   top: 0.825em;
   left: 0.25rem;
+  background: #94a3b8;
 }
 
 .resume-timeline .resume-row::before {
@@ -162,14 +163,12 @@ main > .page > h1:first-child + p ~ h2:first-of-type {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: var(--body-color);
   transform: translate(-50%, -50%);
 }
 
 .resume-timeline .resume-row:not(:last-child)::after {
   width: 1px;
   height: calc(100% + var(--timeline-gap));
-  background: #94a3b8;
   transform: translateX(-50%);
 }
 
