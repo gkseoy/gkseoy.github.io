@@ -282,7 +282,7 @@ body_class: resume-page
   <div class="resume-row">
     <dt>Languages</dt>
     <dd>
-      OPIc AL (August 28) <span class="resume-work-role">- (Fluent in English after living in the U.S. for 3.5 years)</span><br>
+      OPIc AL (August 28) <span class="resume-work-role">- Fluent in English after living in the U.S. for 3.5 years</span><br>
       TOEIC 850 (Expired)
     </dd>
   </div>
