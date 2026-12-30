@@ -39,3 +39,34 @@ main .monthly-seminar blockquote {
   margin-left: 0;
   padding-left: 16px;
 }
+
+.monthly-seminar .notion-table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  color: #2c2c2b;
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+.notion-table :is(th, td) {
+  padding: 0.4rem 0.55rem;
+  border: 1px solid #e7e5e2;
+  background: #fff;
+  vertical-align: top;
+}
+
+.notion-table th {
+  background: #f7f6f3;
+  font-weight: 600;
+}
+
+.notion-table th:first-child {
+  width: 22%;
+}
+
+@media (max-width: 440px) {
+  .notion-table th:first-child {
+    width: 5.75rem;
+  }
+}
