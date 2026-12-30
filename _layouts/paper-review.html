@@ -12,6 +12,9 @@ layout: default
     {% if page.paper_url %}
       · <a href="{{ page.paper_url | escape }}" target="_blank" rel="noopener">논문 원문</a>
     {% endif %}
+    {% if page.slides_url %}
+      · <a href="{{ page.slides_url | relative_url | escape }}" target="_blank" rel="noopener">발표자료 PDF</a>
+    {% endif %}
   </p>
   {{ content }}
 </article>
