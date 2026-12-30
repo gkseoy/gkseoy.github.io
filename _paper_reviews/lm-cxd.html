@@ -1,5 +1,5 @@
 ---
-title: "[arXiv’26] Bridging LLM Serving and CXL-SSDs with Chunk-Aware KV Cache Management"
+title: "[arXiv’26] Bridging LLM Serving and CXL-SSDs with Chunck-Aware KV Cache Management"
 date: 2026-12-24 09:00:00 +0900
 lang: ko
 description: "Notes of LM-CXD paper"
@@ -11,4 +11,831 @@ image: /assets/conferences/arxiv-logo.svg
 paper_url: "https://arxiv.org/abs/2609.26828"
 ---
 
-<!-- 논문 리뷰 내용은 여기에 작성합니다. -->
+<style>
+  .lm-cxd .text-red { color: #d44c47; }
+  .lm-cxd .text-teal { color: #448361; }
+  .lm-cxd .highlight-red { background: #ffe2dd; }
+  .lm-cxd .highlight-teal { background: #d1e5de; }
+  .lm-cxd ul { list-style-type: disc; }
+  .lm-cxd ul ul { list-style-type: circle; }
+  .lm-cxd ul ul ul { list-style-type: square; }
+  .lm-cxd ol[type="i"] { list-style-type: lower-roman; }
+  .lm-cxd table { table-layout: fixed; text-align: left; }
+  .lm-cxd th { text-align: left; }
+  .lm-cxd .notion-columns > div { min-width: 0; }
+  .lm-cxd figure img { width: 100%; }
+</style>
+
+<div class="lm-cxd">
+<ul>
+  <li><strong>DIMM(Dual In-line Memory Module)</strong>
+    <ul>
+      <li>메인보드의 메모리 슬롯에 꽂는 <strong>램 모듈</strong></li>
+      <li><strong>DRAM</strong>은 데이터를 저장하는 <strong>칩 / DIMM</strong>은 여러 DRAM 칩을 하나의 기판에 올린 <strong>모듈</strong></li>
+    </ul>
+    <p>ex) 컴퓨터에 <strong>16GB 램 두 개</strong>를 꽂았다면, 16GB DIMM 두 개로 총 32GB의 메모리를 구성한 것</p>
+  </li>
+  <li><strong>RAM disk</strong>
+    <ul>
+      <li>RAM의 일부를 가상 저장 장치처럼 만들어 읽고 쓰는 기법</li>
+      <li>임시 캐시 영역이나 커널 초기 이미지, 짧은 수명의 대량 I/O 검증이나 인메모리 작업 등이 사용됨</li>
+    </ul>
+  </li>
+  <li><strong>Prefill</strong>
+    <ul>
+      <li>입력 프롬프트를 처리하고 KV cache를 만드는 단계</li>
+    </ul>
+  </li>
+  <li><strong>Decode</strong>
+    <ul>
+      <li>기존 KV cache를 활용하면서 응답 토큰을 하나씩 생성하는 단계</li>
+    </ul>
+  </li>
+  <li><strong>Chunk</strong>
+    <ul>
+      <li>LMCache가 일정 개수의 토큰에 해당하는 KV cache를 묶어 저장하고 옮기는 단위</li>
+      <li>Chunk의 실제 크기는 모델의 layer 수와 KV 구조 등에 따라 달라짐</li>
+    </ul>
+  </li>
+  <li><strong>TTFT(Time To First Token)</strong>
+    <ul>
+      <li>요청 이후 첫 번째 응답 토큰이 나오기까지 걸리는 시간</li>
+    </ul>
+  </li>
+  <li><strong>ITL(Inter-Token Latency)</strong>
+    <ul>
+      <li>응답을 생성하는 동안 연속된 토큰 사이에 걸리는 시간</li>
+    </ul>
+  </li>
+  <li><strong>Staging Buffer</strong>
+    <ul>
+      <li>데이터를 최종 위치로 보내기 전에 임시로 담아 두는 공간 (host DRAM이나 GPU VRAM의 staging buffer가 추가 복사와 용량 사용을 발생시킬 수 있음)</li>
+    </ul>
+  </li>
+  <li><strong>Pinning</strong>
+    <ul>
+      <li>사용 중이거나 곧 사용할 데이터를 장치 DRAM에서 퇴출하지 못하도록 보호하는 것</li>
+      <li>GPU 전송이 끝나면 보호를 해제하여 다른 데이터를 위한 공간을 확보함</li>
+    </ul>
+  </li>
+</ul>
+<hr>
+
+<h2>1. Introduction</h2>
+
+<h3>연구 배경</h3>
+<ul>
+  <li>RAG, multi-turn 대화, AI agent는 <strong>system prompt, 검색된 문서, 이전 대화 기록</strong>을 반복해서 사용함.</li>
+  <li>이러한 공통 입력에<strong> prefix caching</strong>을 적용하면, 동일한 입력에 대한 prefill 연산을 생략하여 TTFT(Time to First Token)를 줄일 수 있음.
+    <p>but, context 길이, 모델 크기, 동시 요청 수가 증가하면 KV cache의 크기도 ↑ GPU 메모리와 host DRAM만으로 저장하기 어려워짐.</p>
+  </li>
+  <li>SSD는 대용량 KV cache를 저렴하게 저장할 수 있지만,<strong> </strong><span class="text-red"><span class="highlight-red"><strong>저장된 KV cache를 GPU로 가져오는 비용</strong></span></span> 때문에 prefix caching의 이점이 감소함.</li>
+</ul>
+
+<h3>기존 방식의 문제</h3>
+<blockquote>Yet these SSDs can expose NAND only through the block interface, and our characterization of a prefix reuse workload traces its severely degraded TTFT to three costs.</blockquote>
+<p>cf) block interface : SSD에 “몇 번 블록부터 몇 개를 읽어”라고 요청하는 방식 즉, 호스트가 NAND에 저장된 데이터를 읽으려면 블록 번호를 지정해 I/O 명령을 보내야 함.</p>
+<ol>
+  <li><strong>CPU cache contention </strong><em>(by block interface)</em>
+    <ul>
+      <li>Inference 스레드와 block I/O 스레드가 CPU의 LLC(Last Level Cache, L3)를 공유하면서 서로 간섭
+        <p>cf) inference thread : vLLM 쪽에서 추론 요청을 처리하고 GPU가 다음 연산을 수행하도록 준비 </p>
+        <p>block I/O thread : 이전에 저장한 KV가 필요하면 SSD read를 요청하고 처리</p>
+      </li>
+    </ul>
+  </li>
+  <li><strong>Host DRAM staging </strong><em>(by block interface)</em>
+    <ul>
+      <li>SSD 데이터를 GPU가 사용하기 전에 host DRAM으로 가져오는 중간 복사가 필요</li>
+    </ul>
+  </li>
+  <li><strong>NAND access latency</strong>
+    <ul>
+      <li>실제 NAND에서 KV cache를 읽는 지연이 발생</li>
+    </ul>
+  </li>
+</ol>
+<blockquote>Our study extends to block device optimizations and discovers that attempts to hide the aforementioned costs are inadequate.</blockquote>
+<ol>
+  <li><strong>Host-side prefetch</strong>(SSD→Host DRAM)<strong> </strong>can overlap NAND latency, but creates a<strong> </strong><span class="text-red"><span class="highlight-red"><strong>fundamental tension</strong></span></span><em><strong> </strong></em>(근본적으로 충돌)
+    <ul>
+      <li>Host DRAM의 용량 한계로 SSD를 사용하는건데 prefetch 기능을 사용하면 GPU 연산 대기를 위해 <span class="text-red">Host DRAM memory가 더 필요</span>해진다는 문제가 발생</li>
+    </ul>
+  </li>
+  <li><strong>GPUDirect Storage (GDS)</strong> bypasses the CPU and host DRAM in data transfer, but does not eliminate the<strong> </strong><span class="text-red"><span class="highlight-red"><strong>block-oriented data path</strong></span></span>
+    <ul>
+      <li>SSD에서 블록을 읽어 오는 단계와 이를 GPU에서 쓸 수 있게 배치하는 단계가 여전히 나뉘어 있음
+        <p>⇒ SSD에서 GPU로 전송이 끝난 시점에도 vLLM은 아직 그 KV를 쓸 수 없음</p>
+      </li>
+      <li><span class="text-teal"><strong>경로</strong></span><strong> : </strong><span class="highlight-teal"><strong>SSD → GPU의 임시 버퍼 → GPU의 최종 KV 캐시 영역</strong></span></li>
+      <li><span class="text-red">재배열</span>(by GPU kernel)<span class="text-red">하고 복사 비용 발생</span>
+        <ul>
+          <li>vLLM이 사용할 위치와 순서에 맞춰 최종 영역에 써 주는 작업으로 대기 시간 추가<strong> </strong></li>
+        </ul>
+      </li>
+    </ul>
+  </li>
+</ol>
+
+<h3>LM-CXD</h3>
+<p>⭐LLM serving engine &amp; CXL-SSD가 <u>KV chunk의 정체와 이동 진행 상황을 공유</u>하도록 설계</p>
+<ul>
+  <li>Serving engine은 <strong>어떤 KV chunk를 언제 사용할지</strong> 알고 있음.</li>
+  <li>CXL-SSD는 <strong>chunk가 DRAM과 NAND 중 어디에 있는지, 읽기가 얼마나 진행됐는지</strong>  알고 있음.</li>
+  <li><span class="highlight-blue">LM-CXD는 두 정보를 연결 → 필요한 chunk를 미리 준비 → NAND I/O를 GPU 연산과 겹쳐서 수행</span></li>
+</ul>
+<p>두 가지 prefetch 방식을 제공</p>
+<ol>
+  <li><strong>Compute Asynchronous Prefetching(CAP)</strong>
+    <ul>
+      <li>다른 요청의 GPU 연산 중 현재 요청의 KV cache를 준비함.</li>
+    </ul>
+  </li>
+  <li><strong>Layerwise Prefetching</strong>
+    <ul>
+      <li>현재 layer를 계산하는 동안 다음 layer의 KV cache를 준비함.</li>
+    </ul>
+  </li>
+</ol>
+<hr>
+
+<h2>2. Background</h2>
+
+<h3>2.1. LLM Inference와 Prefix Caching</h3>
+<ul>
+  <li><strong>Prefix Caching</strong>
+    <ul>
+      <li>여러 요청에서 동일한 입력 앞부분(prefix)에 대한 <u>KV cache를 재사용</u>하는 기법</li>
+      <li>System prompt, 반복되는 문서, 이전 대화 등이 같은 prefix를 형성할 수 있음</li>
+    </ul>
+    <p>⇒ 이미 계산한 prefix의 KV cache를 GPU에 가져오면 해당 부분의 prefill 계산을 줄일 수 있지만, <span class="text-red"><span class="highlight-red">KV cache retrieval 비용</span></span>이 발생함.</p>
+  </li>
+</ul>
+<p>⇒ prefix caching의 성능은 연산 절감 &amp;  <span class="highlight-blue"><strong>KV cache를 GPU에 얼마나 빠르게 공급하는지</strong></span>에 따라 달라짐.</p>
+
+<h3>LMCache</h3>
+<ul>
+  <li>KV cache를 <em>일정한 token 수를 묶은</em><strong> </strong><em><strong>chunk</strong></em> 단위로 관리
+    <ol type="i">
+      <li>요청이 들어오면 입력 token으로부터 chunk hash를 계산하여 재사용 가능한 prefix를 찾음.</li>
+      <li>해당 chunk를 GPU의 KV cache 공간으로 가져옴.</li>
+      <li>같은 token 수의 chunk라도 모델의 layer 수와 KV 구조에 따라 실제 byte 크기는 달라짐.</li>
+    </ol>
+  </li>
+</ul>
+
+<h3>2.2. CXL-SSD</h3>
+<p>CXL-SSD는 <strong>CXL 메모리 인터페이스 + device DRAM + NAND flash</strong>로 구성됨.</p>
+<ul>
+  <li>NAND를 포함한 저장 공간을 host 주소 공간에 매핑하여 <strong>메모리 접근 방식</strong>으로 사용할 수 있음.</li>
+  <li>요청한 데이터가 device DRAM에 있으면 DRAM에서 바로 제공함.</li>
+  <li>없다면 NAND에서 읽어 device DRAM에 올린 뒤 제공함.</li>
+</ul>
+<p>여기서 <strong>device DRAM은 SSD 내부의 DRAM</strong>이며, CPU가 사용하는 host DRAM이나 GPU VRAM과 구분됨.</p>
+<figure style="--figure-width: 336px">
+  <img src="{{ '/assets/paper-reviews/lm-cxd/figure-01.png' | relative_url }}" width="744" height="447" alt="CXL-SSD에서 DRAM 캐시와 NAND에 접근하는 경로" loading="lazy">
+  <figcaption> CXL-SSD는 NAND 기반 저장 공간을 CXL.mem 인터페이스를 통해 메모리처럼 노출한다. 데이터가 device DRAM에 있으면 빠르게 응답하고, DRAM miss가 발생하면 FTL을 통해 NAND에서 데이터를 가져온다. 대용량 NAND를 메모리 방식으로 접근할 수 있지만, DRAM hit와 NAND miss 사이에는 큰 지연 차이가 존재</figcaption>
+</figure>
+
+<h2>3. Characterizing Block-Based KV Retrieval</h2>
+
+<h3>3.1. SSD Retrieval Overhead 분석</h3>
+<p>논문은 SSD 기반 retrieval의 병목을 구분하기 위해 네 가지 구성을 비교</p>
+<figure style="--figure-width: 480px">
+  <img src="{{ '/assets/paper-reviews/lm-cxd/figure-02.png' | relative_url }}" width="986" height="559" alt="KV cache retrieval 실험 구성 비교" loading="lazy">
+  <figcaption>Local pinned DRAM : 직접 접근 가능한 DRAM을 사용하는 기준 성능 / NVMe SSD : 일반적인 SSD 기반 KV cache / SSD + Intel CAT : LLC를 분리하여 CPU cache contention의 영향을 확인 / Ramdisk : NAND를 제거하고 block interface의 비용만 확인</figcaption>
+</figure>
+<figure style="--figure-width: 480px">
+  <img src="{{ '/assets/paper-reviews/lm-cxd/figure-03.png' | relative_url }}" width="966" height="431" alt="저장 장치별 평균 및 P99 TTFT" loading="lazy">
+  <figcaption>Local DRAM, SSD, SSD+CAT, ramdisk에서 long-context 추론의 평균 및 P99 TTFT를 비교한다. CAT을 통한 cache 분리는 tail latency를 개선하지만 DRAM과의 격차를 없애지는 못함. 저장 매체가 DRAM인 ramdisk도 직접 DRAM 접근보다 약 1.8배 느리므로, NAND 지연 외에 block I/O 경로 자체의 비용이 존재함을 보여줌</figcaption>
+</figure>
+
+<h3>① CPU Cache Contention</h3>
+<ul>
+  <li>Inference thread와 SSD I/O 스레드가 LLC를 공유하면서 cache contention이 발생
+    <figure style="--figure-width: 432px">
+      <img src="{{ '/assets/paper-reviews/lm-cxd/figure-04.png' | relative_url }}" width="636" height="182" alt="공유 L3 캐시에서 블록 I/O가 추론 스레드의 데이터를 밀어내는 과정" loading="lazy">
+      <figcaption>by SY</figcaption>
+    </figure>
+  </li>
+  <li><strong>CAT(Cache Allocation Technology)</strong>
+    <ul>
+      <li>L3 cache를 thread 별로 구역을 분할</li>
+      <li>Intel CAT으로 두 종류의 스레드가 사용하는 L3 cache 영역을 분리하면 <strong>P99 TTFT가 최대 44% 감소</strong>함(in Figure2).</li>
+      <li>평균 TTFT의 개선은 상대적으로 작으므로, cache contention은 특히 <strong>요청 간 성능 편차와 tail latency</strong>에 영향을 줌(in Figure2).</li>
+    </ul>
+  </li>
+</ul>
+<figure style="--figure-width: 480px">
+  <img src="{{ '/assets/paper-reviews/lm-cxd/figure-05.png' | relative_url }}" width="976" height="376" alt="CAT 적용 전후 L3 캐시 stall 비율" loading="lazy">
+  <figcaption>CAT 적용 여부에 따른 I/O 스레드의 L3 stall 비율을 시간에 따른 변화와 CDF로 나타냄 CAT을 적용하면 <u>stall 비율의 변동</u>과 <u>긴 tail이 감소</u>. 이는 I/O와 추론 사이의 LLC contention이 불안정한 retrieval 성능을 유발하는 원인임을 보여줌</figcaption>
+</figure>
+
+<h3>② Host DRAM Staging</h3>
+<ul>
+  <li><strong>Ramdisk</strong>
+    <ul>
+      <li>Direct DRAM에서는 GPU가 pinned memory의 데이터를 바로 읽을 수 있음.</li>
+      <li>Ramdisk에서는 같은 DRAM에 있는 데이터라도 block I/O 경로를 거쳐 <strong>GPU가 접근 가능한 staging 영역에 다시 기록</strong>해야 함.</li>
+    </ul>
+    <p>⇒ 이 중간 복사로 인해 메모리 트래픽과 retrieval 시간이 ↑</p>
+  </li>
+  <li>실험 결과
+    <ul>
+      <li>전체 DRAM 트래픽 중 write 비중: <strong>6% → 33%</strong></li>
+      <li>Retrieval당 DRAM이 사용되는 시간: <strong>3.6배 증가</strong></li>
+      <li>파일시스템을 제거해도 성능 개선은 작았으므로, 주요 병목은 파일시스템보다 <strong>block interface와 staging 경로</strong>에 있음. </li>
+    </ul>
+  </li>
+</ul>
+<figure style="--figure-width: 480px">
+  <img src="{{ '/assets/paper-reviews/lm-cxd/figure-06.png' | relative_url }}" width="980" height="535" alt="Direct DRAM과 ramdisk의 DRAM 읽기 및 쓰기 트래픽" loading="lazy">
+  <figcaption>Direct DRAM과 ramdisk에서 KV cache retrieval 중 발생하는 DRAM read/write 대역폭을 비교 각 burst는 한 번의 retrieval을 나타냄. <br>Ramdisk는 GPU로 전송하기 전에 데이터를 staging 영역에 다시 기록하므로 write 트래픽이 증가하고, retrieval이 DRAM을 점유하는 시간도 길어짐</figcaption>
+</figure>
+
+<h3>③ NAND Latency와 Host-side Prefetch의 한계</h3>
+<ul>
+  <li>SSD를 ramdisk로 교체하면 SSD와 direct DRAM 사이 TTFT 격차의 <strong>61%가 해소</strong>됨.</li>
+  <li>따라서 NAND 접근도 중요한 병목임.</li>
+</ul>
+<p>Host-side prefetch로 NAND 읽기를 미리 시작할 수 있지만 다음 문제가 남음.</p>
+<ul>
+  <li>Prefetch한 데이터를 저장할 <strong>host DRAM 공간</strong>이 필요함.</li>
+  <li>동시 요청이 많아지면 staging 데이터와 자주 사용하는 KV cache가 DRAM 용량을 두고 경쟁함.</li>
+  <li>Block I/O 스레드가 계속 동작하므로 LLC contention과 중간 복사도 유지됨.</li>
+</ul>
+<p>→ <strong>Prefetch 위치를 device 내부로 옮기고, GPU가 그 데이터를 직접 읽을 수 있어야 함.</strong></p>
+
+<h3>3.2. GPUDirect Storage의 한계</h3>
+<p>GDS는 SSD에서 GPU로 직접 데이터를 전송하여 CPU와 host DRAM을 데이터 경로에서 제외함.</p>
+<p>하지만 논문에서 분석한 LMCache의 GDS 경로에서는 다음 과정이 필요함.</p>
+<ol>
+  <li><code>cuFileRead</code>로 데이터를 <strong>GPU VRAM의 staging buffer</strong>에 읽음.</li>
+  <li>읽기가 끝난 뒤 <code>load_and_reshape</code>로 vLLM의 최종 KV cache layout에 맞게 변환·복사함.</li>
+</ol>
+<p>문제점:</p>
+<ul>
+  <li>VRAM에 staging buffer와 최종 KV cache가 함께 존재하여 GPU 메모리를 추가로 사용함.</li>
+  <li>SSD 읽기 이후 reshape와 복사가 이어지는 비용이 남음.</li>
+  <li>Staging buffer를 줄이기 위해 작은 단위로 처리하면 동시에 진행할 수 있는 읽기 수가 제한될 수 있음.</li>
+  <li>NAND 지연도 그대로 존재함.</li>
+</ul>
+<figure style="--figure-width: 528px">
+  <img src="{{ '/assets/paper-reviews/lm-cxd/figure-07.png' | relative_url }}" width="969" height="689" alt="GPUDirect Storage의 KV cache 전송과 재배열 과정" loading="lazy">
+  <figcaption>GDS는 <code>cuFileRead</code>로 KV cache를 VRAM staging buffer에 읽은 뒤, 별도의 <code>load_and_reshape</code> 과정으로 최종 KV cache 위치에 배치<br>반면 pinned CPU DRAM 경로는 원본 데이터를 읽으면서 변환과 최종 배치를 한 번의 과정으로 수행. GDS가 host DRAM staging을 제거하더라도, 분석한 구현에서는 VRAM staging과 추가 데이터 이동 비용이 남음을 보여줌</figcaption>
+</figure>
+<hr>
+
+<h2>4. CXL-SSD Opportunity and Semantic Gap</h2>
+
+<h3>4.1. 일반적인 CXL-SSD만으로 부족한 이유</h3>
+<p>CXL-SSD는 block I/O를 제거하지만, 내부 데이터 이동은 여전히 <strong>DRAM miss가 발생한 뒤 NAND를 읽는 방식</strong>에 의존함.</p>
+<ul>
+  <li>일반 CXL-SSD의 TTFT는 local DRAM보다 <strong>약 3배 느림</strong>.</li>
+  <li>NVMe SSD보다도 뚜렷하게 빠르지 않음.</li>
+  <li>단순히 뒤의 몇 개 page를 미리 읽는 <strong>next-n prefetch</strong>도 큰 개선을 제공하지 못함.</li>
+</ul>
+<p>일반적인 prefetch가 잘 맞지 않는 이유:</p>
+<ul>
+  <li>다음에 필요한 <strong>KV chunk</strong>를 알지 못하고 주소의 인접성에 의존함.</li>
+  <li>이미 읽고 있는 데이터에 대해 추가 prefetch가 발생할 수 있음.</li>
+  <li>불필요한 읽기가 NAND 대역폭과 device DRAM을 차지함.</li>
+  <li>필요한 chunk가 eviction되어 다시 읽히는 현상이 발생함.</li>
+</ul>
+<div class="notion-columns">
+  <div>
+    <figure style="--figure-width: 576px">
+      <img src="{{ '/assets/paper-reviews/lm-cxd/figure-08.png' | relative_url }}" width="983" height="438" alt="CXL-SSD의 prefetch 사용 여부에 따른 평균 및 P99 지연" loading="lazy">
+      <figcaption>일반 CXL-SSD에서 prefetch를 사용하지 않은 경우와 next-n prefetch를 적용한 경우의 평균 및 P99 TTFT·ITL을 비교</figcaption>
+    </figure>
+  </div>
+  <div>
+    <figure style="--figure-width: 432px">
+      <img src="{{ '/assets/paper-reviews/lm-cxd/figure-09.png' | relative_url }}" width="977" height="311" alt="페이지 단위 prefetch가 지연 시간에 미치는 영향" loading="lazy">
+      <figcaption> 단순 page prefetch는 평균 성능을 거의 개선하지 못하고 일부 turn에서는 tail latency를 악화시킴. KV cache의 실제 사용 단위를 모르는 prefetch가 불필요한 I/O와 eviction을 발생시킬 수 있음을 보여줌</figcaption>
+    </figure>
+  </div>
+</div>
+
+<h3>4.2. Serving Engine과 Device 사이의 Semantic Gap</h3>
+<div class="table-scroll">
+  <table style="width: 641px">
+    <colgroup>
+      <col style="width: 120px">
+      <col style="width: 521px">
+    </colgroup>
+    <thead>
+      <tr>
+        <th scope="col">구성 요소</th>
+        <th scope="col">알고 있는 정보</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>Serving engine</strong></td>
+        <td>요청에 필요한 chunk, prefix 재사용 범위, 추론 스케줄</td>
+      </tr>
+      <tr>
+        <td><strong>CXL-SSD</strong></td>
+        <td>Chunk의 저장 위치, DRAM 적재 여부, NAND 읽기 진행 상황</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+<ul>
+  <li>Serving engine은 데이터 이동이 <strong>진행 중인지, GPU 전송을 시작할 수 있는지</strong>를 세밀하게 활용하기 어려움.</li>
+</ul>
+
+<h3>해결 방향</h3>
+<p><strong>KV chunk를 device가 이해하는 I/O 단위로 만들고, 이동 진행 상황까지 양방향으로 공유함.</strong></p>
+<ul>
+  <li>Host → Device: 필요한 chunk와 사용 계획을 전달함.</li>
+  <li>Device → Host: 읽기 dispatch와 DRAM 적재 완료 상태를 전달함.</li>
+  <li>Serving engine은 이 정보를 바탕으로 요청 admission과 GPU 전송을 조절함.</li>
+</ul>
+<hr>
+
+<h2>5. Design of LM-CXD</h2>
+
+<h3>5.1. 전체 구조</h3>
+<p>LM-CXD는 <strong>vLLM + LMCache + CXL-SSD</strong></p>
+<p>⭐ Device DRAM에 공유 자료구조를 두어, LMCache와 device가 같은 chunk 상태를 확인하도록 하는 것</p>
+<div class="table-scroll">
+  <table style="width: 636px">
+    <colgroup>
+      <col style="width: 187px">
+      <col style="width: 449px">
+    </colgroup>
+    <thead>
+      <tr>
+        <th scope="col">자료구조</th>
+        <th scope="col">역할</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>Prefix lookup table</strong></td>
+        <td>Chunk hash를 VA와 연결하고 DRAM 적재 여부를 표시</td>
+      </tr>
+      <tr>
+        <td><strong>Pin map</strong></td>
+        <td>사용 중인(GPU로 보낼 예정이거나 전송 중) chunk를 표기하여 장치 DRAM에서 eviction되지 않도록 (전송이 끝나면  unpin)</td>
+      </tr>
+      <tr>
+        <td><strong>Free queue</strong></td>
+        <td>삭제할 chunk를 device에 전달</td>
+      </tr>
+      <tr>
+        <td><strong>Prefetch queue</strong></td>
+        <td>미리 가져올 chunk hash를 전달함</td>
+      </tr>
+      <tr>
+        <td><strong>Prefetch plan pool</strong></td>
+        <td>Layerwise prefetch를 위한 요청별 진행 상태를 관리함</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+<figure style="--figure-width: 528px">
+  <img src="{{ '/assets/paper-reviews/lm-cxd/figure-10.png' | relative_url }}" width="972" height="483" alt="LM-CXD의 공유 자료구조와 전체 구성" loading="lazy">
+  <figcaption>LM-CXD는 device DRAM의 공유 자료구조를 통해 LMCache와 CXL-SSD 사이에서 chunk 정보와 데이터 이동 상태를 교환. 쓰기 데이터는 DRAM buffer를 거쳐 NAND에 저장되고, 읽기 데이터는 DRAM hit 여부에 따라 바로 제공되거나 NAND에서 적재. GPU는 device DRAM을 직접 전송 원본으로 사용하므로 host DRAM staging을 거치지 X</figcaption>
+</figure>
+
+<h3>5.2. Chunk-Aware I/O와 Device DRAM 관리</h3>
+
+<h3>Chunk 단위 관리</h3>
+<ul>
+  <li>Chunk hash로 데이터를 찾고, 해당 chunk가 DRAM에 있는지 확인함.</li>
+  <li>DRAM에 없다면 NAND에서 가져온 뒤 lookup table의 상태를 갱신함.</li>
+  <li>최소 관리·I/O 단위로 <strong>2 MiB hugepage</strong>를 사용하며, 모델에 따라 chunk의 token 수를 최대한 맞춰 지정 (1 chunk=2MiB에 가장 가깝게)</li>
+</ul>
+
+<h3>Eviction과 NAND 배치</h3>
+<p>cf) erase block :  NAND에서 데이터를 지우는 최소 단</p>
+<ul>
+  <li>DRAM 공간이 부족하면 CLOCK 기반으로 eviction함.(pin된 chunk 제외)</li>
+  <li>KV cache는 재생성 가능한 데이터이므로, erase 시 남아 있는 유효 chunk를 다른 위치로 복사하는 대신 폐기하여 garbage collection을 단순화함.</li>
+</ul>
+
+<h3>5.3. Compute Asynchronous Prefetching: CAP</h3>
+<blockquote><strong>다른 요청이 GPU에서 실행되는 동안, 대기 중인 요청의 KV cache를 미리 준비하는 방식임.</strong></blockquote>
+
+<h3>동작 과정</h3>
+<ol>
+  <li>LMCache가 prefix lookup으로 필요한 chunk hash를 찾아 prefetch queue에 넣음.</li>
+  <li>Device가 queue에서 chunk를 꺼냄</li>
+  <li>Device가 chunk의 위치를 확인(by table) </li>
+  <li>Queue의 HEAD를 전진시키고, Chunk가 사용 중임을 pin</li>
+  <li>NAND 읽기 요청.(이거 앞에 있는 4랑 동시에 발생하는건가? 5만 발생하면 NAND 읽기 시간이 소요되는데)</li>
+  <li>NAND 읽기가 끝나면 table 갱신</li>
+  <li>준비된 chunk를 GPU로 전송(GPU 메모리로 복사)</li>
+  <li>전송이 끝나면 unpin</li>
+  <li>반복</li>
+</ol>
+<p>여기서 <strong>읽기 dispatch와 적재 완료는 구분됨</strong>.</p>
+<ul>
+  <li>Queue의 <code>HEAD</code>: device가 어디까지 prefetch 요청을 처리·dispatch했는지 나타냄.</li>
+  <li>Lookup table의 <code>loaded</code>: 실제로 데이터가 DRAM에 준비됐는지 나타냄.</li>
+</ul>
+<figure style="--figure-width: 528px">
+  <img src="{{ '/assets/paper-reviews/lm-cxd/figure-11.png' | relative_url }}" width="982" height="616" alt="Compute Asynchronous Prefetching 처리 과정" loading="lazy">
+  <figcaption>LMCache가 chunk hash를 prefetch queue에 제출하면 LM-CXD가 위치를 조회하고 chunk를 pin한 뒤 NAND 읽기를 시작. Queue HEAD는 dispatch 진행 상황을, lookup table의 loaded 상태는 DRAM 적재 완료 여부를 전달한다. 준비된 chunk는 GPU로 전송된 뒤 unpin되며, 이 정보 공유를 통해 prefetch와 GPU 전송을 조율.</figcaption>
+</figure>
+
+<h3>Window 기반 Prefetch</h3>
+<p>요청 하나에 필요한 청크가 아주 많으면, 그중 몇 개를 한꺼번에 미리 읽고 pin할건지?<br>긴 prefix 전체를 한꺼번에 device DRAM에 올리면 용량이 부족해질 수 있음.</p>
+<ul>
+  <li>window
+    <ul>
+      <li>한 번에 묶어서 처리할 KV chunk들의 그룹</li>
+    </ul>
+  </li>
+  <li>흐름
+    <ul>
+      <li>초기에는 두 window의 prefetch를 준비함.</li>
+      <li>한 window를 GPU로 전송하는 동안 다른 window를 NAND에서 읽음.</li>
+      <li>전송이 끝난 window를 unpin하면 다음 window를 가져옴.</li>
+      <li>Window 크기와 동시 준비 범위는 device DRAM 크기, tensor parallelism, workload에 맞춰 조절함.</li>
+    </ul>
+  </li>
+</ul>
+
+<h3>vLLM Scheduling과의 연결</h3>
+<ul>
+  <li>요청의 GPU KV 공간을 먼저 할당함.</li>
+  <li>데이터가 준비되는 동안 요청을 <code>WAITING_FOR_REMOTE_KVS</code> 상태에 둠.</li>
+  <li>이 요청 때문에 다른 요청의 추론이 멈추지 않도록 함.</li>
+  <li>두 window 분량의 읽기가 dispatch되면 요청을 실행 가능한 상태로 전환할 수 있게 함.</li>
+  <li>실제 실행으로 전환되기 전에도, 준비된 window를 GPU로 미리 전송할 수 있음.</li>
+</ul>
+<figure style="--figure-width: 528px">
+  <img src="{{ '/assets/paper-reviews/lm-cxd/figure-12.png' | relative_url }}" width="968" height="511" alt="GPU 연산과 NAND 읽기 및 GPU DMA의 실행 순서" loading="lazy">
+  <figcaption>요청 S0가 GPU에서 계산되는 동안, 대기 중인 요청 S1의 NAND 읽기와 GPU DMA를 window 단위로 진행. S1은 prefetch를 기다리는 동안에도 할당된 GPU KV 공간으로 데이터를 받을 수 있음. 예시에서는 네 window 중 세 개의 전송이 실행 상태로 전환되기 전에 완료되어, S1이 추론 batch에 들어온 뒤 발생하는 대기를 줄임.</figcaption>
+</figure>
+
+<h3>5.4. Layerwise Prefetching</h3>
+<p>??문제가 생겨서 chunk 단위로 처리한건데 다시 layer로 분리하면 안되는거 아님?</p>
+<blockquote><strong>현재 layer의 GPU 연산 중 다음 layer에 필요한 KV cache를 미리 준비하는 방식임.</strong></blockquote>
+<p>CAP이 <strong>요청 사이의 병렬성</strong>을 활용한다면, layerwise prefetch는 <strong>한 요청 안의 layer 실행 순서</strong>를 활용함.</p>
+
+<h3>Chunk-Major와 Layer-Major의 차이</h3>
+<ul>
+  <li>NAND에는 각 chunk가 여러 layer의 KV 데이터를 포함하는 <strong>chunk-major layout</strong>으로 저장됨.</li>
+  <li>하지만 layerwise 추론은 <strong>현재 layer에 해당하는 모든 chunk의 KV 데이터</strong>를 필요로 함.</li>
+</ul>
+<p>따라서 LM-CXD는 device DRAM에 별도의 <strong>layer-major staging 영역</strong>을 마련함.</p>
+<ol>
+  <li>NAND에서 필요한 데이터를 가져옴.</li>
+  <li>현재·향후 layer가 사용할 형태로 device DRAM에 준비함.</li>
+  <li>GPU가 layer별로 데이터를 전송받아 계산함.</li>
+</ol>
+<figure style="--figure-width: 480px">
+  <img src="{{ '/assets/paper-reviews/lm-cxd/figure-13.png' | relative_url }}" width="984" height="490" alt="Chunk-major와 layer-major 데이터 배치 비교" loading="lazy">
+  <figcaption>NAND의 chunk-major layout은 하나의 chunk 안에 여러 layer의 데이터를 포함하지만, layerwise 추론은 하나의 layer에 대해 여러 chunk의 데이터를 필요로 함. LM-CXD는 device DRAM의 별도 buffer에 layer-major 형태로 데이터를 준비하여 layer별 GPU 전송과 연산을 연결.</figcaption>
+</figure>
+
+<h3>Lookahead Buffer</h3>
+<ul>
+  <li>다음 layer 하나만 준비하면 NAND 지연을 충분히 숨기기 어려울 수 있음.</li>
+  <li>여러 layer를 앞서 준비하는 <strong>n-deep lookahead buffer</strong>를 사용함.</li>
+  <li>평가에서는 prefetch degree를 <strong>7</strong>로 설정함.</li>
+  <li>요청별 prefetch plan으로 chunk 목록, 현재 layer 상태, 다음에 준비할 layer를 관리함.</li>
+  <li>GPU 전송에는 <code>cudaMemcpy3DAsync</code>를 활용하여 흩어진 KV 데이터를 적은 수의 호출로 전송함.</li>
+</ul>
+<p>단, layerwise 방식은 별도 buffer가 필요하므로 <strong>CAP보다 device DRAM 사용량이 큼</strong>.</p>
+<hr>
+
+<h2>6. Evaluation</h2>
+
+<h3>6.1. 실험 환경</h3>
+<div class="notion-columns">
+  <div>
+    <figure style="--figure-width: 384px">
+      <img src="{{ '/assets/paper-reviews/lm-cxd/figure-14.png' | relative_url }}" width="491" height="263" alt="실험에 사용한 호스트 및 피어 시스템 사양" loading="lazy">
+    </figure>
+  </div>
+  <div>
+    <figure style="--figure-width: 384px">
+      <img src="{{ '/assets/paper-reviews/lm-cxd/figure-15.png' | relative_url }}" width="491" height="266" alt="평가 모델별 레이어 수와 청크 크기, 프리페치 방식, 프리픽스 크기" loading="lazy">
+    </figure>
+  </div>
+</div>
+<ul>
+  <li>GPU 추론은 실제 GPU에서 실행하고, CXL-SSD의 DRAM/NAND 동작은 에뮬레이션함.</li>
+  <li>일반 CXL-SSD도 동일한 hugepage와 CLOCK 정책을 사용하여 비교함.</li>
+  <li>Local DRAM을 빠른 기준선으로 사용함.</li>
+</ul>
+
+<h3>Multi-turn Q&amp;A Workload</h3>
+<ul>
+  <li>CxS benchmark 사용</li>
+  <li>사용자(c) 4명 × 세션(s) 4개 = <strong>16개 세션</strong></li>
+  <li>세션당 6 turn, 총 <strong>96개 요청</strong></li>
+  <li>처음 KV cache를 생성하는 cold turn 0은 결과에서 제외</li>
+</ul>
+
+<h3>6.2. 전체 성능: TTFT와 ITL</h3>
+<div class="table-scroll">
+  <table style="width: 633px">
+    <colgroup>
+      <col style="width: 216px">
+      <col style="width: 151px">
+      <col style="width: 266px">
+    </colgroup>
+    <thead>
+      <tr>
+        <th scope="col">모델</th>
+        <th scope="col">적용 방식</th>
+        <th scope="col">일반 CXL-SSD 대비 평균 TTFT 개선</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Qwen3-4B</td>
+        <td>CAP</td>
+        <td><strong>2.51배</strong></td>
+      </tr>
+      <tr>
+        <td>Ministral-3-8B</td>
+        <td>CAP</td>
+        <td><strong>2.60배</strong></td>
+      </tr>
+      <tr>
+        <td>Qwen3-VL-32B</td>
+        <td>Layerwise</td>
+        <td><strong>4.03배</strong></td>
+      </tr>
+      <tr>
+        <td>Llama-3.1-70B</td>
+        <td>Layerwise</td>
+        <td><strong>1.74배</strong></td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+<ul>
+  <li>CAP은 다른 요청의 계산과 I/O를 겹치므로, 겹쳐 실행할 요청이 적은 첫 turn보다 이후 turn에서 효과가 커짐.</li>
+  <li>Layerwise 방식도 TTFT를 개선하지만, layer 연산으로 숨길 수 있는 I/O 시간이 성능에 영향을 줌.</li>
+  <li>Llama-70B의 16k prefix는 Qwen3-VL-32B의 64k prefix보다 layer당 연산 시간이 짧아 일부 tail latency가 남음.</li>
+  <li>논문은 평균적으로 <strong>local DRAM TTFT의 1.5배 이내</strong>에 도달했다고 보고함.</li>
+</ul>
+<figure style="--figure-width: 704px">
+  <img src="{{ '/assets/paper-reviews/lm-cxd/figure-16.png' | relative_url }}" width="1023" height="323" alt="모델과 저장 장치에 따른 TTFT 및 ITL 비교" loading="lazy">
+  <figcaption>네 모델에서 일반 CXL-SSD, LM-CXD, local DRAM의 turn별 평균 및 P99 TTFT·ITL을 비교. LM-CXD는 CAP과 layerwise prefetch를 통해 첫 token 대기 시간과 decode 중 지연 변동을 줄임. CAP은 요청 간 overlap이 형성되는 이후 turn에서 효과가 커지며, layerwise 방식의 개선 폭은 모델과 prefix 길이에 따라 달라짐.</figcaption>
+</figure>
+
+<h3>6.3. 에뮬레이션 플랫폼 검증<s> (CXDVirt를 사용한 것으로 추정됨)</s></h3>
+<div class="notion-columns">
+  <div>
+    <figure style="--figure-width: 384px">
+      <img src="{{ '/assets/paper-reviews/lm-cxd/figure-17.png' | relative_url }}" width="498" height="284" alt="LM-CXD 평가 플랫폼과 Cylon의 메모리 접근 지연 비교" loading="lazy">
+      <figcaption>LM-CXD 평가 플랫폼과 Cylon의 메모리 접근 지연 CDF 및 DRAM miss 비용을 비교. 두 플랫폼은 DRAM hit와 NAND miss에 따른 두 종류의 지연 분포를 재현. NAND와 channel transfer의 모델링 비용은 유사하지만, LM-CXD 플랫폼은 full-system 가상화에 따른 추가 overhead가 작아 miss 지연의 긴 tail이 줄어듬</figcaption>
+    </figure>
+  </div>
+  <div>
+    <ul>
+      <li>LM-CXD의 평가 플랫폼을 기존 CXL-SSD 에뮬레이터인 <strong>Cylon</strong>과 비교함.</li>
+      <li>두 플랫폼 모두 빠른 DRAM hit와 느린 NAND miss가 나뉘는 <strong>bimodal latency</strong>를 재현함.</li>
+      <li>LM-CXD 플랫폼은 device만 에뮬레이션하므로 full-system 에뮬레이션에서 발생하는 추가 비용이 작음.</li>
+    </ul>
+    <p>→ 이후 성능 결과는 <strong>실제 GPU 추론과 에뮬레이션된 CXL-SSD를 결합한 평가 결과</strong>로 해석해야 함.</p>
+  </div>
+</div>
+
+<h3>6.4. Token Throughput</h3>
+<ul>
+  <li>네 모델 모두 LM-CXD에서 token throughput이 더 높고 안정적으로 나타남.</li>
+  <li>일반 CXL-SSD에서 관찰되는 낮은 throughput의 긴 tail이 감소함.</li>
+  <li>이는 KV cache retrieval이 추론을 갑자기 지연시키는 상황이 줄었음을 의미함.</li>
+  <li>TTFT뿐 아니라 <strong>decode 단계의 일관성</strong>도 개선됨.</li>
+</ul>
+<figure style="--figure-width: 384px">
+  <img src="{{ '/assets/paper-reviews/lm-cxd/figure-18.png' | relative_url }}" width="499" height="224" alt="모델별 토큰 처리량 분포" loading="lazy">
+  <figcaption>네 모델의 token throughput 분포를 box plot으로 비교. LM-CXD는 일반 CXL-SSD보다 높은 throughput을 유지하고, throughput이 크게 떨어지는 구간을 줄임. 이는 prefetch와 scheduling의 결합이 첫 token 응답뿐 아니라 token 생성 과정의 안정성도 개선함을 보여줌.</figcaption>
+</figure>
+
+<h3>6.5. NAND Latency를 얼마나 숨겼는가?</h3>
+<p>논문은 NAND의 원래 접근 지연이 아니라, <strong>연산과 겹치지 못해 실제 추론 대기로 남은 시간</strong>을 측정함.</p>
+<ul>
+  <li>일반 CXL-SSD의 모델별 중앙값은 <strong>139–920 ms</strong>임.</li>
+  <li>LM-CXD는 노출된 NAND 대기 시간의:
+    <ul>
+      <li>중앙값을 모든 모델에서 <strong>최소 3배 감소</strong></li>
+      <li>P90을 <strong>2.5–4.1배 감소</strong></li>
+    </ul>
+  </li>
+  <li>다만 일부 늦게 도착하는 데이터 때문에 tail의 NAND 지연까지 완전히 제거하지는 못함.</li>
+</ul>
+<figure style="--figure-width: 432px">
+  <img src="{{ '/assets/paper-reviews/lm-cxd/figure-19.png' | relative_url }}" width="492" height="239" alt="프리페치 방식에 따른 NAND 대기 시간 분포" loading="lazy">
+  <figcaption>GPU 연산과 겹치지 못하고 실제 대기로 남은 NAND 시간을 CDF로 나타냄. CAP과 layerwise prefetch 모두 일반 CXL-SSD보다 분포를 짧은 지연 쪽으로 이동. 다만 일부 요청에서는 NAND 지연이 남으며, 특히 layer당 overlap 시간이 짧은 경우 가장 긴 tail의 개선이 제한.</figcaption>
+</figure>
+
+<h3>6.6. CAP과 Layerwise 중 어떤 방식이 좋은가?</h3>
+<p>동일한 64k prefix에서 두 방식을 비교하면 <strong>모델에 따라 유리한 방식이 달라짐</strong>.</p>
+<figure style="--figure-width: 432px">
+  <img src="{{ '/assets/paper-reviews/lm-cxd/figure-20.png' | relative_url }}" width="650" height="308" alt="모델별 평균 요청 대기 시간과 prefill 시간" loading="lazy">
+</figure>
+<div class="table-scroll">
+  <table style="width: 360px">
+    <colgroup>
+      <col style="width: 120px">
+      <col style="width: 120px">
+      <col style="width: 120px">
+    </colgroup>
+    <thead>
+      <tr>
+        <th scope="col">구분</th>
+        <th scope="col">CAP</th>
+        <th scope="col">Layerwise</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Overlap 대상</td>
+        <td>다른 요청의 GPU 연산</td>
+        <td>같은 요청의 layer 연산</td>
+      </tr>
+      <tr>
+        <td>주요 비용</td>
+        <td>실행 전 admission 대기</td>
+        <td>Layer별 데이터 공급과 staging</td>
+      </tr>
+      <tr>
+        <td>유리한 조건</td>
+        <td>동시 요청이 충분한 serving</td>
+        <td>Layer 계산으로 I/O를 숨기기 좋은 workload</td>
+      </tr>
+      <tr>
+        <td>평가 결과</td>
+        <td>Qwen3-4B에서 유리</td>
+        <td>Qwen3-VL-32B에서 유리</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+<p>구체적으로:</p>
+<ul>
+  <li><strong>Qwen3-4B</strong>
+    <ul>
+      <li>CAP의 admission 대기는 약 <strong>0.51초</strong>임.</li>
+      <li>Layerwise를 사용하면 CAP 대비 prefill 시간이 약 <strong>1.40초 증가</strong>함.</li>
+      <li>대기를 없애는 이점보다 prefill 증가 비용이 커서 CAP이 유리함.</li>
+    </ul>
+  </li>
+  <li><strong>Qwen3-VL-32B</strong>
+    <ul>
+      <li>CAP의 admission 대기는 약 <strong>1.06초</strong>임.</li>
+      <li>Layerwise의 추가 prefill 비용은 약 <strong>0.30초</strong>임.</li>
+      <li>Layerwise로 대기를 줄이는 편이 유리함.</li>
+    </ul>
+  </li>
+</ul>
+<figure style="--figure-width: 384px">
+  <img src="{{ '/assets/paper-reviews/lm-cxd/figure-21.png' | relative_url }}" width="656" height="431" alt="동일한 프리픽스에서 CAP과 layerwise 성능 비교" loading="lazy">
+  <figcaption>동일한 64k prefix에서 Qwen3-4B와 Qwen3-VL-32B의 CAP 및 layerwise 성능을 비교.<br> Qwen3-4B는 요청 간 overlap을 활용하는 CAP에서, Qwen3-VL-32B는 layer 연산과 데이터 전송을 겹치는 layerwise 방식에서 더 좋은 TTFT를 보임. 최적의 prefetch 방식이 모델의 연산 특성과 동시성에 따라 달라짐을 보여줌.</figcaption>
+</figure>
+
+<h3>6.7. Device DRAM 사용량과 용량 민감도</h3>
+
+<h3>DRAM 용량에 따른 TTFT</h3>
+<figure style="--figure-width: 480px">
+  <img src="{{ '/assets/paper-reviews/lm-cxd/figure-22.png' | relative_url }}" width="656" height="233" alt="LM-CXD의 DRAM 용량에 따른 평균 및 P99 TTFT" loading="lazy">
+</figure>
+<p>Qwen3-4B에서 device DRAM 크기를 변경한 결과임.</p>
+<ul>
+  <li>일반 CXL-SSD는 DRAM이 작을 때 NAND miss와 eviction의 영향을 크게 받음.</li>
+  <li>LM-CXD는 window prefetch와 pinning으로 제한된 DRAM을 효율적으로 사용함.</li>
+  <li><strong>8 GiB LM-CXD가 16 GiB 일반 CXL-SSD보다 약 2.3배 빠름</strong>.</li>
+  <li>DRAM이 충분한 32 GiB에서는 두 방식의 성능 차이가 작아짐.</li>
+</ul>
+
+<h3>Prefetch 방식별 공간 비용</h3>
+<figure style="--figure-width: 432px">
+  <img src="{{ '/assets/paper-reviews/lm-cxd/figure-23.png' | relative_url }}" width="657" height="286" alt="호스트 관리 시간과 전체 retrieval 시간에서 차지하는 비율" loading="lazy">
+</figure>
+<ul>
+  <li><strong>CAP</strong>
+    <ul>
+      <li>공유 자료구조가 약 <strong>22 MiB</strong>로, 16 GiB device DRAM의 약 **0.13%**임.</li>
+      <li>별도 대규모 staging 영역 대신 기존 chunk cache의 window를 pin하여 사용함.</li>
+    </ul>
+  </li>
+  <li><strong>Layerwise</strong>
+    <ul>
+      <li>Lookahead buffer가 필요함.</li>
+      <li>64k prefix의 Qwen3-4B와 Qwen3-VL-32B에서는 약 <strong>9 GiB</strong>를 사용함.</li>
+      <li>Buffer 크기는 prefix 길이, 동시 세션 수, lookahead 범위에 따라 증가함.</li>
+    </ul>
+  </li>
+</ul>
+<p>→ Layerwise는 높은 성능을 제공할 수 있지만, <strong>prefetch buffer가 실제 chunk cache 공간을 줄이는 trade-off</strong>가 있음.</p>
+
+<h3>Host-side 관리 비용</h3>
+<ul>
+  <li>Chunk 매칭과 prefetch plan 관리에 드는 비용은 retrieval 시간의 약 **1.2–2.4%**임.</li>
+  <li>공유 자료구조를 관리하는 비용보다 데이터 이동을 줄이고 NAND 지연을 숨기는 이점이 큼.</li>
+</ul>
+
+<h3>6.8. Agentic Coding Workload</h3>
+<p>AIPerf의 agentic coding trace를 생성·재생하여 평가함.</p>
+<ul>
+  <li>공통 repository prefix를 사용하는 <strong>5개 그룹</strong></li>
+  <li>총 <strong>48개 세션</strong></li>
+  <li>세션당 <strong>6–18 turn</strong></li>
+  <li>초기 prefix <strong>128k</strong>, 최대 입력 <strong>160k token</strong></li>
+</ul>
+<p>결과:</p>
+<ul>
+  <li>평균과 P50 TTFT는 일반 CXL-SSD와 유사함.</li>
+  <li>공통 system prompt와 repository context가 자주 사용되어 이미 device DRAM에 남아 있기 때문임.</li>
+  <li>반면 세션별로 누적되는 고유 KV cache는 eviction될 수 있으므로, NAND retrieval이 필요한 요청에서 LM-CXD가 효과를 보임.</li>
+  <li><strong>P90 TTFT는 17% 감소</strong>함. </li>
+</ul>
+<figure style="--figure-width: 432px">
+  <img src="{{ '/assets/paper-reviews/lm-cxd/figure-24.png' | relative_url }}" width="651" height="286" alt="Agentic coding 워크로드의 TTFT 및 토큰 처리량" loading="lazy">
+  <figcaption>Qwen3-Coder-30B-A3B로 agentic coding trace를 실행한 TTFT와 요청별 token throughput을 비교. 공통 prefix가 device DRAM에 유지되어 평균과 P50 TTFT 차이는 작지만, 세션별 KV cache를 NAND에서 가져와야 하는 경우 LM-CXD가 대기를 줄여 P90 TTFT를 17% 개선.</figcaption>
+</figure>
+
+<h3>6.9. Remote P2P Backend</h3>
+<p>LM-CXD를 다른 서버의 KV cache 저장소로 사용하는 경우도 평가함.</p>
+<p>동작 과정:</p>
+<ol>
+  <li>Peer의 LMCache가 host에 CAP hint를 보냄.</li>
+  <li>Host의 LM-CXD가 필요한 chunk를 NAND에서 device DRAM으로 prefetch함.</li>
+  <li>Peer가 준비된 chunk를 <strong>RDMA</strong>로 가져옴.</li>
+</ol>
+<p>평가에서는 Qwen3-4B와 32k prefix를 사용함.</p>
+<ul>
+  <li>평균 TTFT와 ITL의 개선은 작음.</li>
+  <li>대신 <strong>P99 latency가 더 안정적</strong>임.</li>
+  <li>Turn 2에서 P99 TTFT / 평균 TTFT 비율:
+    <ul>
+      <li>일반 CXL-SSD: <strong>2.9배</strong></li>
+      <li>LM-CXD: <strong>1.56배</strong></li>
+    </ul>
+  </li>
+</ul>
+<figure style="--figure-width: 432px">
+  <img src="{{ '/assets/paper-reviews/lm-cxd/figure-25.png' | relative_url }}" width="652" height="353" alt="원격 KV cache 백엔드의 TTFT와 ITL" loading="lazy">
+  <figcaption>LM-CXD를 원격 KV cache backend로 사용할 때 peer에서 측정한 turn별 평균 및 P99 TTFT·ITL을 나타냄. Peer의 CAP hint로 host device 내부의 prefetch를 시작하고, 준비된 데이터를 RDMA로 전달한다. 평균 성능의 개선은 작지만 P99 지연의 급증을 줄여 원격 환경에서도 일관된 응답 성능을 제공.</figcaption>
+</figure>
+<hr>
+
+<h2>7. Related Works</h2>
+
+<h3>KV Cache 최적화</h3>
+<ul>
+  <li>Prefix reuse, compression, quantization, CPU offloading, distributed KV cache 등은 KV cache의 용량이나 중복 연산을 줄임.</li>
+  <li>하지만 이러한 기법만으로는 <strong>block interface의 staging과 데이터 이동 비용</strong>을 해결하지 못함.</li>
+</ul>
+
+<h3>CXL 기반 KV Cache</h3>
+<ul>
+  <li>DRAM 기반 CXL 메모리를 KV cache 저장소로 사용하는 연구는 NAND miss가 있는 CXL-SSD와 특성이 다름.</li>
+  <li>NAND-backed CXL 메모리를 활용하는 기존 연구와 비교해 LM-CXD는 다음을 함께 제공함.
+    <ul>
+      <li><strong>Device가 이해하는 chunk identity</strong></li>
+      <li><strong>Chunk-aware NAND 배치와 prefetch</strong></li>
+      <li><strong>Device DRAM에서 GPU로 직접 전송</strong></li>
+      <li><strong>데이터 이동 진행 상황을 serving scheduler에 전달하는 양방향 인터페이스</strong></li>
+    </ul>
+  </li>
+</ul>
+<hr>
+
+<h2>8. Conclusion</h2>
+
+<h3>핵심 기여</h3>
+<ol>
+  <li><strong>SSD retrieval의 비용을 분리하여 분석함.</strong>
+    <ul>
+      <li>NAND 지연뿐 아니라 LLC contention과 block interface의 staging이 중요한 병목임을 보임.</li>
+    </ul>
+  </li>
+  <li><strong>일반 CXL-SSD의 semantic gap을 해결함.</strong>
+    <ul>
+      <li>KV chunk를 device가 인식하는 단위로 만들고, chunk 위치와 이동 진행 상황을 serving engine과 공유함.</li>
+    </ul>
+  </li>
+  <li><strong>Prefetch와 추론 scheduling을 결합함.</strong>
+    <ul>
+      <li>CAP은 요청 사이에서, layerwise prefetch는 layer 사이에서 NAND I/O와 GPU 연산을 겹침.</li>
+    </ul>
+  </li>
+  <li><strong>제한된 device DRAM에서도 retrieval 성능을 개선함.</strong>
+    <ul>
+      <li>일반 CXL-SSD 대비 평균 TTFT를 CAP에서 최대 <strong>2.6배</strong>, layerwise에서 최대 <strong>4.03배</strong> 개선함.</li>
+    </ul>
+  </li>
+</ol>
+
+<h3>남는 한계</h3>
+<ul>
+  <li>NAND 지연을 완전히 숨기지는 못하며 일부 tail latency가 남음.</li>
+  <li>CAP은 다른 요청과 겹쳐 실행할 기회가 적으면 효과가 제한됨.</li>
+  <li>Layerwise는 긴 prefix와 높은 동시성에서 lookahead buffer의 DRAM 사용량이 커짐.</li>
+  <li>평가 결과는 실제 GPU와 <strong>에뮬레이션된 CXL-SSD</strong>를 결합한 환경에서 얻음.</li>
+</ul>
+<p><strong>이 논문의 핵심은 CXL-SSD를 메모리처럼 연결하는 데서 더 나아가, LLM이 사용할 chunk와 device의 데이터 이동을 함께 관리해야 한다는 점임.</strong></p>
+</div>
