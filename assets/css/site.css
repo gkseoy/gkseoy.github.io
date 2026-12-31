@@ -31,6 +31,12 @@ main:lang(ko) {
   word-break: keep-all;
 }
 
+:is(.notion-review, .monthly-seminar) .paper-review-slides {
+  color: #33CCFF;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
 main > p,
 main > article > p {
   max-width: 72ch;
